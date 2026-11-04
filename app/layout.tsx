@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -19,8 +19,11 @@ export const metadata: Metadata = {
     template: `%s · ${BRAND}`
   },
   description:
-    'Tag, crate and clean up your DJ library on the desktop for free. Add cloud sync and mobile to carry it between machines.'
+    'Tag, crate and clean up your DJ library on the desktop for free. Add cloud sync and mobile to carry it between machines.',
+  manifest: '/site.webmanifest'
 }
+
+export const viewport: Viewport = { themeColor: '#0E0F16' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

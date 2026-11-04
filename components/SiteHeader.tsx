@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { BRAND } from '@/lib/site'
@@ -14,9 +15,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-line-soft bg-page/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-3">
         <Link href="/" className="flex items-center gap-2 text-[15px] font-semibold text-ink">
-          <span className="text-accent" aria-hidden>
-            ◫
-          </span>
+          <Image src="/brand/mark.svg" alt="" width={22} height={24} unoptimized />
           {BRAND}
         </Link>
 
