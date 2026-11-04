@@ -21,7 +21,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="features" aria-label="Features" className="scroll-mt-20 divide-y divide-line-soft">
+      <section id="features" aria-label="Features" className="scroll-mt-44 sm:scroll-mt-20 divide-y divide-line-soft">
         <FeatureRow
           eyebrow="Tagging"
           title="Tag it once. Find it in a second."

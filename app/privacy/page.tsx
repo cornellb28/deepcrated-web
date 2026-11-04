@@ -56,7 +56,7 @@ export default function PrivacyPage() {
 
       <div className="mt-12 flex flex-col gap-10">
         {SECTIONS.map((s, i) => (
-          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-24">
+          <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-48 sm:scroll-mt-24">
             <h2 id={`${s.id}-h`} className="text-[20px] font-bold text-ink">
               {i + 1}. {s.title}
             </h2>
