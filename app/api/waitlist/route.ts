@@ -53,7 +53,8 @@ export async function POST(request: Request) {
   if (error) {
     // 23505 = unique violation: already on the list. Same response as success.
     if (error.code === '23505') return ok()
-    console.error('Waitlist insert failed:', error)
+    // Log the error code only: Postgres error details can echo the email.
+    console.error('Waitlist insert failed:', error.code ?? 'unknown')
     return bad('Something went wrong. Please try again.', 500)
   }
 

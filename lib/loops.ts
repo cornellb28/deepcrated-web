@@ -23,11 +23,12 @@ export async function createLoopsContact(email: string): Promise<void> {
       body: JSON.stringify({ email, source: 'waitlist', userGroup: 'waitlist' }),
       signal: AbortSignal.timeout(5000)
     })
-    // 409 = contact already exists in Loops, which is fine.
+    // 409 = contact already exists in Loops, which is fine. Log the status
+    // only: the response body can echo the email address.
     if (!res.ok && res.status !== 409) {
-      console.error('Loops contact create failed:', res.status, await res.text().catch(() => ''))
+      console.error('Loops contact create failed:', res.status)
     }
   } catch (err) {
-    console.error('Loops contact create threw:', err)
+    console.error('Loops contact create threw:', err instanceof Error ? err.name : 'unknown')
   }
 }
