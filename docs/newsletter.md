@@ -1,0 +1,102 @@
+# Email newsletter and cloud waitlist
+
+DeepCrated's email signups use double opt-in. Supabase is the source of truth for subscribers and consent. Loops sends the email and mirrors what Supabase has decided.
+
+Code: `lib/newsletter/*`, `app/api/newsletter/*`, `app/api/waitlist/route.ts`, `app/newsletter/*`.
+Schema: `supabase/migrations/20261122000000_email_subscribers.sql`.
+Tests: `node --test tests/newsletter.test.mts`.
+
+## How it works
+
+1. **Sign up** (`/newsletter` or `/waitlist`). The visitor ticks an unticked consent box and submits.
+   - The endpoint always answers `200 {"ok":true}`, and the real work runs after the response.
+   - The work is: database rate limits, then the consent is stored as **pending** with its wording and version, then a single-use token is created (only its SHA-256 is stored), then Loops sends the confirmation email.
+2. **Confirm** (`/newsletter/confirm?token=…`). The page shows a button and does not confirm on load, because mail scanners open links.
+   - The token works once, for 24 hours. A newer signup or an unsubscribe revokes it.
+   - On confirm, Supabase marks the consent confirmed. Then Loops is updated: the contact is added to the list with its `interests` and `source`.
+   - If Loops fails, the visitor still sees success and the daily job retries.
+3. **Unsubscribe** happens in Loops. Its webhook tells Supabase.
+   - Unsubscribing is global: it withdraws every interest and revokes pending links.
+   - A hard bounce or spam report blocks the address permanently.
+   - After a voluntary unsubscribe, the person can only come back through a fresh signup and confirmation.
+4. **Daily job** (Vercel Cron, `GET /api/newsletter/sync`) does four things:
+   - retries failed Loops syncs;
+   - finds unsubscribes whose webhook was missed;
+   - deletes old rows;
+   - logs a warning at 80% of the confirmation cap.
+
+The server never sends `subscribed: true` for a contact that Loops reports as unsubscribed. The only exception is an address that unsubscribed earlier and has since confirmed a fresh opt-in.
+
+No marketing email is sent from code. Newsletters and launch emails are sent from the Loops dashboard to the list.
+
+## Limits (`lib/newsletter/config.ts`)
+
+| Limit | Value |
+|---|---|
+| Signups per IP | 5 per hour, 20 per day |
+| Confirmation emails per address | 3 per 24 hours |
+| Confirmation emails, all addresses | 1,000 per rolling 30 days, warning logged at 800. This leaves 3,000 of the Loops free plan's 4,000 sends for newsletters |
+
+When a limit is hit, the visitor sees the same response and no email is sent.
+
+## Loops setup (once per Loops team)
+
+Use a separate Loops team for Preview and local. Loops has no sandbox.
+
+1. **API key:** Settings > API. Put it in `LOOPS_API_KEY`.
+2. **Mailing list:** Audience > Lists. Create one list (for example "DeepCrated") and put its ID in `LOOPS_NEWSLETTER_LIST_ID`.
+3. **Contact property:** Audience > Properties. Add a **string** property named `interests`. Its value is comma-separated, `newsletter` and/or `cloud_waitlist`.
+   - Loops says properties must exist before the API uses them.
+   - It does not document what happens if one is missing.
+4. **Transactional email:** Transactional. Create and publish "Confirm your subscription".
+   - It must use the data variables `confirmUrl` (the button link) and `topic`. `topic` is either "the DeepCrated newsletter" or "the DeepCrated cloud waitlist".
+   - Put its ID in `LOOPS_CONFIRM_TRANSACTIONAL_ID`.
+   - Transactional emails go even to unsubscribed contacts, so the server decides who gets one.
+5. **Webhook:** Settings > Webhooks. Endpoint `https://<site>/api/newsletter/loops-webhook`.
+   - Events: `contact.unsubscribed`, `contact.mailingList.unsubscribed`, `email.hardBounced`, `email.spamReported`.
+   - Put the signing secret (`whsec_…`) in `LOOPS_WEBHOOK_SECRET`.
+   - Loops allows only one webhook endpoint per team.
+   - If your plan has no webhooks, the daily job still catches unsubscribes, within a day.
+6. **Unsubscribe page (optional):** if Loops lets you set a redirect after unsubscribing, use `https://<site>/newsletter/unsubscribed`. (Not verified.)
+7. **Footer address:** TODO(email-footer). Loops requires a physical postal address in the email footer (Settings > Sending). It isn't set yet. Decide which address to use before sending any newsletter.
+
+## Environment variables
+
+These are server only and set per environment. See `.env.local.example`.
+
+| Variable | Purpose |
+|---|---|
+| `LOOPS_API_KEY` | Loops API |
+| `LOOPS_CONFIRM_TRANSACTIONAL_ID` | The confirmation email |
+| `LOOPS_NEWSLETTER_LIST_ID` | The one list |
+| `LOOPS_WEBHOOK_SECRET` | Verifies Loops webhooks |
+| `EMAIL_HASH_SECRET` | Keys the IP and email HMACs in the rate-limit table (`openssl rand -base64 32`) |
+| `CRON_SECRET` | Vercel Cron's bearer token for `/api/newsletter/sync` |
+
+If any of the first five (plus the Supabase variables) is missing, signups still get the normal response, but nothing is stored or sent. The server logs `[newsletter] not_configured`.
+
+## Testing against Loops
+
+There's no test mode. Use a separate Loops team, or an address you control, with the steps below. Loops accepts `@example.com` and `@test.com` addresses but delivers nothing to them. That checks the API call but not the email.
+
+1. Apply the migration to a non-production Supabase project.
+2. Set the env vars for that environment, then run the site.
+3. Sign up at `/newsletter` with an address you control. Check that:
+   - one email arrives;
+   - `email_consents.status` is `pending`.
+4. Open the link and press Confirm. Check that:
+   - the consent is now `confirmed`;
+   - the contact is on the list in Loops, with `interests`.
+5. Unsubscribe from the email footer. Check that:
+   - `email_subscribers.status` becomes `unsubscribed` (from the webhook);
+   - signing up again sends a new confirmation, and only confirming it resubscribes.
+6. Run the job by hand: `curl -H "Authorization: Bearer $CRON_SECRET" https://<site>/api/newsletter/sync`.
+
+## Existing waitlist rows
+
+The migration copies `public.waitlist` into the new tables as **confirmed `cloud_waitlist` only**, with a "Legacy" consent note. They are not subscribed to the newsletter. Each one is queued for the daily job, which then does one of two things:
+
+- adds the contact to the list with `interests=cloud_waitlist`;
+- or, if Loops already has the contact as unsubscribed, records the unsubscribe in Supabase.
+
+`public.waitlist` is kept, but nothing writes to it any more.

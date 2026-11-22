@@ -87,9 +87,11 @@ export const SECTIONS: Section[] = [
         type: 'p',
         text: '**2.8 Website.** When you visit deepcrated.com, our hosting provider and servers may log your IP address, browser type, device information and pages requested, for security, site operation and troubleshooting. We use Vercel Web Analytics to understand website traffic, visitor behavior and usage patterns, such as page views and referral sources. It does not use cookies. Instead, it identifies visitors with an anonymized hash generated from the request, which resets automatically every 24 hours, so visitors are not tracked across different days or across other websites. We use Vercel Speed Insights to measure real-user performance data (such as page-loading speed and responsiveness) from real-world device sessions on our website. If you sign in to the website, we set cookies that keep you signed in. We do not use advertising cookies.'
       },
+      // TODO(legal): DRAFT wording for the newsletter and the double opt-in
+      // waitlist, for owner review. Bump POLICY_CONFIG.lastUpdated when it ships.
       {
         type: 'p',
-        text: '2.9 Waitlist. If you join the waitlist we collect your email address, and, if you choose to give them, what kind of DJ you are and the DJ software you use. The DJ type and software are stored only in our own database. Your email address, the source ("waitlist") and a user group are also sent to Loops, our email provider, so we can send you waitlist updates and launch news.'
+        text: '2.9 Newsletter and cloud waitlist. If you sign up for our newsletter or the cloud waitlist, we collect your email address and, for the waitlist, what kind of DJ you are and the DJ software you use if you choose to give them. You are not subscribed until you click the confirmation link we email you. We record the wording you agreed to, its version, when you agreed and when you confirmed or unsubscribed. To limit abuse, we store keyed hashes of your IP address and email address (not the addresses themselves) for up to 31 days. Your email address, the lists and interests you joined and where you signed up are sent to Loops, our email provider, so we can send you the emails you asked for. The DJ type and software stay in our own database. If you unsubscribe, or if email to you bounces or is reported as spam, we keep a record of that so we do not email you again.'
       },
       // TODO(legal): DRAFT wording for owner review. AI features are planned
       // but not built yet, so this section describes the intended design.
@@ -140,7 +142,7 @@ export const SECTIONS: Section[] = [
     blocks: [
       {
         type: 'p',
-        text: 'To provide the app, accounts, sync and mobile; to process payments and manage subscriptions; to keep the service secure and prevent abuse; to send service messages (receipts, payment problems, plan changes, deletion warnings); to send waitlist updates and launch news if you signed up, which you can leave at any time; to fix bugs and improve features; and to meet legal obligations. If you turn on an AI feature, we also use the data it needs to process your request with that feature. AI features are optional and off by default, and we use your data only to provide the feature you asked for. We do not use your music files for advertising, and we do not use your data to train AI models.'
+        text: 'To provide the app, accounts, sync and mobile; to process payments and manage subscriptions; to keep the service secure and prevent abuse; to send service messages (receipts, payment problems, plan changes, deletion warnings); to send the newsletter, waitlist updates and launch news if you signed up and confirmed, which you can leave at any time; to fix bugs and improve features; and to meet legal obligations. If you turn on an AI feature, we also use the data it needs to process your request with that feature. AI features are optional and off by default, and we use your data only to provide the feature you asked for. We do not use your music files for advertising, and we do not use your data to train AI models.'
       }
     ]
   },
@@ -159,7 +161,7 @@ export const SECTIONS: Section[] = [
           'Stripe: payments and subscriptions.',
           'Backblaze: storage of cloud library files (B2).',
           'Vercel: website hosting, Web Analytics and Speed Insights.',
-          'Loops: waitlist email. It receives your email address, the source and a user group.',
+          'Loops: newsletter, waitlist and confirmation emails. It receives your email address, the lists and interests you joined and where you signed up.',
           'Google: only if you choose Sign in with Google.',
           '[CONFIRM: AI provider name]: only if you turn on an AI feature. It processes the data that feature needs, on our behalf and under our instructions, and may not use it to train models.',
           'AcoustID and MusicBrainz: only if you turn on "Identify tracks online".'
@@ -207,6 +209,9 @@ export const SECTIONS: Section[] = [
           'Information you delete in the app or ask us to delete: removed from active systems promptly, and from backups within [CONFIRM: backup retention].',
           'AI feature requests: not kept by us once the request is complete, apart from results you save. Our AI provider may keep them briefly for security and abuse monitoring, for up to 30 days.',
           'Server logs: kept for up to 30 days.',
+          'Newsletter and waitlist sign-ups you never confirm: deleted 30 days after you sign up.',
+          'Abuse-limit records (keyed hashes of IP and email addresses): up to 31 days.',
+          'If you unsubscribe from our emails: we keep your email address and the unsubscribe record so we do not email you again.',
           'Anonymous stats: kept for up to 60 days.'
         ]
       }
