@@ -104,6 +104,40 @@ These are server only and set per environment. See `.env.local.example`.
 
 If any of the first five (plus the Supabase variables) is missing, signups still get the normal response, but nothing is stored or sent. The server logs `[newsletter] not_configured`.
 
+## Integration test against a real Supabase
+
+`npm run test:newsletter:integration` runs the migrations and `lib/newsletter/service.ts` against a real Postgres and PostgREST. Loops is faked, so nothing is sent.
+
+**It wipes the target database.** Use a throwaway project, or a local stack started with `supabase start`, which needs Docker. The script refuses to run when:
+- the target is the project this repo is linked to, or the one in `.env.local`;
+- the target has any auth users or entitlements;
+- `NEWSLETTER_IT_CONFIRM_WIPE` isn't set to the target's project ref.
+
+Set these variables in your shell, not in `.env.local`:
+
+| Variable | Value |
+|---|---|
+| `NEWSLETTER_IT_SUPABASE_URL` | `https://<ref>.supabase.co` |
+| `NEWSLETTER_IT_SERVICE_ROLE_KEY` | the throwaway project's service role key |
+| `NEWSLETTER_IT_ANON_KEY` | the throwaway project's anon key |
+| `NEWSLETTER_IT_DB_URL` | the **session pooler** connection string (Connect > Session pooler), percent-encoded. The direct host is IPv6 only. |
+| `NEWSLETTER_IT_CONFIRM_WIPE` | `<ref>` |
+
+What the script does:
+1. Resets the database to the migration before the newsletter one.
+2. Seeds five `waitlist` rows.
+3. Pushes the newsletter migration, so the legacy copy runs on real rows.
+4. Checks:
+   - the legacy counts;
+   - that the anon key is denied;
+   - subscribe and confirm, and that each link works only once (including 5 parallel clicks);
+   - expired and revoked links;
+   - the IP and per-address limits;
+   - unsubscribe, resubscribe and blocking, through signed webhooks;
+   - the store queries;
+   - the daily job;
+   - the 30-day cleanup.
+
 ## Testing against Loops
 
 There's no test mode. Use a separate Loops team, or an address you control, with the steps below. Loops accepts `@example.com` and `@test.com` addresses but delivers nothing to them. That checks the API call but not the email.
