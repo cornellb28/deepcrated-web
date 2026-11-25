@@ -4,6 +4,7 @@
 // Markup inside any string:
 //   [CONFIRM: ...]   renders as a highlighted marker so an unconfirmed fact
 //                    cannot ship unnoticed. Remove the marker once confirmed.
+//   [text](https://...)   renders as a link. https URLs only.
 //   {contactEmail}, {companyName}, {mailingAddress}   filled from POLICY_CONFIG.
 //
 // Do NOT set policyReviewed = true until the owner has reviewed this policy.
@@ -209,8 +210,8 @@ export const SECTIONS: Section[] = [
           'Information you delete in the app or ask us to delete: removed from active systems promptly, and from backups within [CONFIRM: backup retention].',
           'AI feature requests: not kept by us once the request is complete, apart from results you save. Our AI provider may keep them briefly for security and abuse monitoring, for up to 30 days.',
           'Server logs: kept for up to 30 days.',
-          'Newsletter and waitlist sign-ups you never confirm: deleted 30 days after you sign up.',
-          'Abuse-limit records (keyed hashes of IP and email addresses): up to 31 days.',
+          'Newsletter and waitlist sign-ups you never confirm: deleted once 30 days have passed since your last sign-up request. The cleanup runs daily.',
+          'Abuse-limit records (keyed hashes of IP and email addresses): deleted once 30 days old by the daily cleanup, so kept for up to 31 days.',
           'If you unsubscribe from our emails: we keep your email address and the unsubscribe record so we do not email you again.',
           'Anonymous stats: kept for up to 60 days.'
         ]
@@ -231,9 +232,11 @@ export const SECTIONS: Section[] = [
     id: 'where-data-is-stored',
     title: 'Where data is stored',
     blocks: [
+      // Loops region: United States, per loops.so/subprocessors (checked
+      // 2026-11-22). Re-check when Loops changes its sub-processor list.
       {
         type: 'p',
-        text: 'Our database and authentication provider (Supabase) stores data in the United States (AWS us-east-1). [CONFIRM: regions for Vercel, Backblaze B2, Loops and the AI provider] If you use DeepCrated from outside the US, your information will be transferred to and processed in the US.'
+        text: 'Our database and authentication provider (Supabase) stores data in the United States (AWS us-east-1). Our email provider (Loops) processes data in the United States; its sub-processors are listed at [loops.so/subprocessors](https://loops.so/subprocessors). [CONFIRM: regions for Vercel, Backblaze B2 and the AI provider] If you use DeepCrated from outside the US, your information will be transferred to and processed in the US.'
       }
     ]
   },
