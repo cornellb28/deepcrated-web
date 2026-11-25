@@ -10,6 +10,7 @@ import {
   parseSubscribe,
   processSubscribe,
   runSync,
+  syncSubscriber,
   type Deps
 } from '../lib/newsletter/handlers.ts'
 import { ACCEPTED_BODY, handleSubscribeRequest } from '../lib/newsletter/http.ts'
@@ -567,4 +568,110 @@ test('Loops client: no API key means not_configured, and no request is made', as
   const client = createLoopsClient({ apiKey: undefined, fetch: (async () => (calls++, new Response('[]'))) as unknown as typeof fetch })
   await assert.rejects(client.findContact('a@example.com'), (e: unknown) => e instanceof LoopsError && e.code === 'not_configured')
   assert.equal(calls, 0)
+})
+
+// ── Retention cleanup (newsletter_prune) ─────────────────────────────────
+
+const DAY = 24 * 60 * 60 * 1000
+const jump = (ctx: ReturnType<typeof setup>, ms: number) => {
+  ctx.clock.now = new Date(ctx.clock.now.getTime() + ms)
+}
+
+test('cleanup deletes a never-confirmed sign-up 30 days after the last request, not before', async () => {
+  const ctx = setup()
+  await subscribe(ctx, 'a@example.com')
+  jump(ctx, 29 * DAY)
+  await runSync(ctx.deps)
+  assert.ok(ctx.mem.sub('a@example.com'), 'kept at 29 days')
+  jump(ctx, 2 * DAY)
+  const report = await runSync(ctx.deps)
+  assert.equal(ctx.mem.sub('a@example.com'), undefined)
+  assert.equal(report.pruned?.pendingConsents, 1)
+  assert.equal(report.pruned?.subscribers, 1)
+})
+
+test('cleanup deletes a stale pending second interest but keeps the confirmed one', async () => {
+  const ctx = setup()
+  await subscribe(ctx, 'a@example.com', 'cloud_waitlist')
+  await confirmSubscription(ctx.deps, lastToken(ctx, 'a@example.com'))
+  await subscribe(ctx, 'a@example.com', 'newsletter')
+  const pendingToken = lastToken(ctx, 'a@example.com')
+  jump(ctx, 31 * DAY)
+  await runSync(ctx.deps)
+  assert.deepEqual(
+    ctx.mem.consents('a@example.com').map((c) => [c.interest, c.status]),
+    [['cloud_waitlist', 'confirmed']]
+  )
+  assert.equal(ctx.mem.sub('a@example.com')?.status, 'active')
+  assert.equal((await confirmSubscription(ctx.deps, pendingToken)).status, 'invalid')
+})
+
+test('cleanup deletes an unconfirmed re-request after unsubscribing but keeps the unsubscribe record', async () => {
+  const ctx = setup()
+  await subscribe(ctx, 'a@example.com')
+  await confirmSubscription(ctx.deps, lastToken(ctx, 'a@example.com'))
+  await ctx.mem.store.markUnsubscribed('a@example.com', 'loops_unsubscribe')
+  await subscribe(ctx, 'a@example.com')
+  assert.equal(ctx.mem.consents('a@example.com')[0].status, 'pending')
+  jump(ctx, 31 * DAY)
+  await runSync(ctx.deps)
+  assert.equal(ctx.mem.consents('a@example.com').length, 0)
+  assert.equal(ctx.mem.sub('a@example.com')?.status, 'unsubscribed')
+})
+
+test('cleanup deletes rate-limit records once 30 days old', async () => {
+  const ctx = setup()
+  await subscribe(ctx, 'a@example.com')
+  assert.ok(ctx.mem.guard.length > 0)
+  jump(ctx, 29 * DAY)
+  await runSync(ctx.deps)
+  assert.ok(ctx.mem.guard.length > 0, 'kept at 29 days')
+  jump(ctx, 2 * DAY)
+  const report = await runSync(ctx.deps)
+  assert.equal(ctx.mem.guard.length, 0)
+  assert.ok((report.pruned?.guardEvents ?? 0) > 0)
+})
+
+test('a failed cleanup is reported and does not stop the Loops sync', async () => {
+  const ctx = setup()
+  await subscribe(ctx, 'a@example.com')
+  await confirmSubscription(ctx.deps, lastToken(ctx, 'a@example.com'))
+  ctx.mem.store.prune = async () => {
+    throw new Error('db down')
+  }
+  ctx.fake.contacts.get('a@example.com')!.subscribed = false
+  const report = await runSync(ctx.deps)
+  assert.equal(report.pruned, null)
+  assert.ok(ctx.logs.some((l) => l.event === 'prune_failed'))
+  assert.equal(report.reconciled, 1)
+})
+
+// ── Legacy waitlist rows (as the migration queues them) ──────────────────
+
+const legacyRow = (email: string) => ({
+  id: `legacy-${email}`,
+  email,
+  status: 'active' as const,
+  pendingResubscribe: false,
+  interests: ['cloud_waitlist' as const],
+  source: 'waitlist',
+  generation: 1
+})
+
+test('legacy sync: an existing subscribed Loops contact gets interests=cloud_waitlist and the list, nothing else', async () => {
+  const ctx = setup()
+  ctx.fake.contacts.set('old@example.com', { subscribed: true, mailingLists: {}, interests: 'newsletter' })
+  assert.equal(await syncSubscriber(ctx.deps, legacyRow('old@example.com')), 'synced')
+  const update = ctx.fake.calls.find((c) => c.op === 'update')!.body as Record<string, unknown>
+  assert.equal(update.interests, 'cloud_waitlist')
+  assert.deepEqual(update.mailingLists, { [LIST]: true })
+  assert.equal('subscribed' in update, false)
+  assert.equal(ctx.fake.contacts.get('old@example.com')?.interests, 'cloud_waitlist')
+})
+
+test('legacy sync: a contact unsubscribed in Loops is recorded as unsubscribed, never resubscribed', async () => {
+  const ctx = setup()
+  ctx.fake.contacts.set('gone@example.com', { subscribed: false, mailingLists: {} })
+  assert.equal(await syncSubscriber(ctx.deps, legacyRow('gone@example.com')), 'unsubscribed_in_loops')
+  assert.equal(ctx.fake.calls.filter((c) => c.op === 'update').length, 0)
 })

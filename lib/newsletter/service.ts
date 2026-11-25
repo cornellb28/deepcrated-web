@@ -19,7 +19,7 @@ import type { Interest } from './config'
 import { newToken } from './crypto'
 import { parseSubscribe, processSubscribe, type Deps } from './handlers'
 import { createLoopsClient } from './loops-core'
-import type { NewsletterStore, SubscriberStatus, SyncRow } from './types'
+import type { NewsletterStore, PruneCounts, SubscriberStatus, SyncRow } from './types'
 
 function check<T>(res: { data: T | null; error: { message: string; code?: string } | null }, what: string): T {
   // Postgres error messages can quote values; keep only the code.
@@ -216,13 +216,23 @@ export function createSupabaseNewsletterStore(admin: SupabaseClient): Newsletter
       return count ?? 0
     },
 
-    async prune() {
-      check(await admin.rpc('newsletter_prune'), 'newsletter_prune')
+    async prune(): Promise<PruneCounts> {
+      const rows = check(await admin.rpc('newsletter_prune'), 'newsletter_prune') as Array<Record<string, number>> | null
+      const r = rows?.[0]
+      if (!r) throw new Error('newsletter_prune returned no row')
+      return {
+        guardEvents: Number(r.guard_events),
+        webhookEvents: Number(r.webhook_events),
+        tokens: Number(r.tokens),
+        pendingConsents: Number(r.pending_consents),
+        consentLog: Number(r.consent_log),
+        subscribers: Number(r.subscribers)
+      }
     }
   }
 }
 
-export function log(event: string, fields?: Record<string, string | number>) {
+export function log(event: string, fields?: Record<string, string | number | null>) {
   console.warn(`[newsletter] ${event}`, fields ?? {})
 }
 

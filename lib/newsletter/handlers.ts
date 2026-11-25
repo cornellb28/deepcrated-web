@@ -27,7 +27,7 @@ import {
 } from './config.ts'
 import { hmacHex, isTokenShape, sha256Hex, verifyLoopsSignature } from './crypto.ts'
 import { loopsErrorCode, type LoopsClient } from './loops-core.ts'
-import type { NewsletterStore, SyncRow, UnsubscribeReason } from './types.ts'
+import type { NewsletterStore, PruneCounts, SyncRow, UnsubscribeReason } from './types.ts'
 import { normalizeDjType, normalizeEmail, normalizeSoftware } from '../waitlist.ts'
 
 export interface Deps {
@@ -251,6 +251,20 @@ export interface SyncReport {
   reconcileMissing: number
   reconcileFailed: number
   confirmations30d: number
+  pruned: PruneCounts | null
+}
+
+// The retention cleanup. Needs only the database, so the daily job runs it
+// even when Loops is not configured or failing. Returns null on failure.
+export async function runPrune(store: NewsletterStore, log: Deps['log']): Promise<PruneCounts | null> {
+  try {
+    const pruned = await store.prune()
+    log('pruned', { ...pruned })
+    return pruned
+  } catch (err) {
+    log('prune_failed', { error: err instanceof Error ? err.message.slice(0, 120) : 'unknown' })
+    return null
+  }
 }
 
 export async function runSync(deps: Deps): Promise<SyncReport> {
@@ -262,10 +276,11 @@ export async function runSync(deps: Deps): Promise<SyncReport> {
     reconciled: 0,
     reconcileMissing: 0,
     reconcileFailed: 0,
-    confirmations30d: 0
+    confirmations30d: 0,
+    pruned: null
   }
 
-  await store.prune()
+  report.pruned = await runPrune(store, deps.log)
 
   // (a) Retry anything Loops has not caught up with yet.
   for (const row of await store.dueForSync(SYNC_BATCH, MAX_SYNC_ATTEMPTS)) {

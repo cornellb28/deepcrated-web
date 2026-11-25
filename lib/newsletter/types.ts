@@ -65,5 +65,15 @@ export interface NewsletterStore {
   recordWebhook(id: string, eventType: string): Promise<boolean>
   forgetWebhook(id: string): Promise<void>
   confirmationsSent(windowSeconds: number): Promise<number>
-  prune(): Promise<void>
+  prune(): Promise<PruneCounts>
+}
+
+// Rows deleted by one cleanup run (newsletter_prune).
+export interface PruneCounts {
+  guardEvents: number
+  webhookEvents: number
+  tokens: number
+  pendingConsents: number
+  consentLog: number
+  subscribers: number
 }

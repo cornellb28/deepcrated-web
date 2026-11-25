@@ -436,23 +436,70 @@ end;
 $$;
 
 -- ── newsletter_prune ─────────────────────────────────────────────────────
--- Run by the daily sync job.
---   guard events older than 31 days; webhook ids older than 30 days;
---   tokens that expired more than 30 days ago;
---   sign-ups that were never confirmed, 30 days after the last request.
--- Unsubscribed and blocked rows are kept: they are how an unsubscribe is honored.
+-- Run by the daily sync job, which makes these the retention periods the
+-- privacy policy states (each row is gone within a day of its limit):
+--   rate-limit records (guard events) once 30 days old: kept up to 31 days.
+--     The longest window that reads them is the 30-day confirmation cap.
+--   sign-ups never confirmed, 30 days after their last request: the pending
+--     consent, its tokens (cascade) and its 'requested' log rows. This holds
+--     for every pending consent, including one for a second interest of an
+--     address that is otherwise confirmed, or a re-request after unsubscribing.
+--   active subscribers left with no consent at all (a sign-up that was never
+--     confirmed), together with their DJ type and software (cascade).
+--   webhook ids older than 30 days; tokens that expired more than 30 days ago.
+-- Unsubscribed and blocked rows are kept: they are how an unsubscribe is
+-- honored. Returns the number of rows deleted from each.
 create or replace function public.newsletter_prune()
-returns void
-language sql
+returns table (guard_events int, webhook_events int, tokens int, pending_consents int, consent_log int, subscribers int)
+language plpgsql
 set search_path = public
 as $$
-  delete from public.email_guard_events where created_at < now() - interval '31 days';
-  delete from public.loops_webhook_events where received_at < now() - interval '30 days';
-  delete from public.email_confirmation_tokens where expires_at < now() - interval '30 days';
+#variable_conflict use_column
+declare
+  v_cutoff  timestamptz := now() - interval '30 days';
+  v_guard   int;
+  v_webhook int;
+  v_tokens  int;
+  v_log     int;
+  v_consent int;
+  v_subs    int;
+begin
+  delete from public.email_guard_events g where g.created_at < v_cutoff;
+  get diagnostics v_guard = row_count;
+
+  delete from public.loops_webhook_events w where w.received_at < v_cutoff;
+  get diagnostics v_webhook = row_count;
+
+  delete from public.email_confirmation_tokens t where t.expires_at < v_cutoff;
+  get diagnostics v_tokens = row_count;
+
+  -- 'requested' rows of a stale pending consent that no later event (confirm,
+  -- withdraw, block, legacy import) follows. Earlier history is kept.
+  delete from public.email_consent_log l
+    using public.email_consents c
+    where c.status = 'pending'
+      and c.requested_at < v_cutoff
+      and l.subscriber_id = c.subscriber_id
+      and l.interest = c.interest
+      and l.event = 'requested'
+      and not exists (
+        select 1 from public.email_consent_log l2
+        where l2.subscriber_id = l.subscriber_id
+          and (l2.interest = l.interest or l2.interest is null)
+          and l2.event <> 'requested'
+          and l2.created_at > l.created_at);
+  get diagnostics v_log = row_count;
+
+  delete from public.email_consents c where c.status = 'pending' and c.requested_at < v_cutoff;
+  get diagnostics v_consent = row_count;
+
   delete from public.email_subscribers s
     where s.status = 'active'
-      and not exists (select 1 from public.email_consents c where c.subscriber_id = s.id and c.status = 'confirmed')
-      and not exists (select 1 from public.email_consents c where c.subscriber_id = s.id and c.requested_at > now() - interval '30 days');
+      and not exists (select 1 from public.email_consents c where c.subscriber_id = s.id);
+  get diagnostics v_subs = row_count;
+
+  return query select v_guard, v_webhook, v_tokens, v_consent, v_log, v_subs;
+end;
 $$;
 
 revoke all on function public.newsletter_check_ip(text, int, int) from public, anon, authenticated;

@@ -201,7 +201,38 @@ export function createNewsletterStore(clock: { now: Date }) {
     async confirmationsSent(windowSeconds) {
       return guard.filter((g) => g.kind === 'confirmation_sent' && g.at > now() - windowSeconds * 1000).length
     },
-    async prune() {}
+    // Same rules as newsletter_prune (the consent log is not modelled).
+    async prune() {
+      const cutoff = now() - 30 * 24 * 60 * 60 * 1000
+      const counts = { guardEvents: 0, webhookEvents: 0, tokens: 0, pendingConsents: 0, consentLog: 0, subscribers: 0 }
+      for (let i = guard.length - 1; i >= 0; i--) {
+        if (guard[i].at < cutoff) {
+          guard.splice(i, 1)
+          counts.guardEvents++
+        }
+      }
+      const drop = new Set<string>()
+      for (let i = consents.length - 1; i >= 0; i--) {
+        if (consents[i].status === 'pending' && consents[i].requestedAt < cutoff) {
+          drop.add(consents[i].id)
+          consents.splice(i, 1)
+          counts.pendingConsents++
+        }
+      }
+      for (let i = tokens.length - 1; i >= 0; i--) {
+        if (drop.has(tokens[i].consentId) || tokens[i].expiresAt < cutoff) {
+          tokens.splice(i, 1)
+          counts.tokens++
+        }
+      }
+      for (let i = subs.length - 1; i >= 0; i--) {
+        if (subs[i].status === 'active' && !consents.some((c) => c.subId === subs[i].id)) {
+          subs.splice(i, 1)
+          counts.subscribers++
+        }
+      }
+      return counts
+    }
   }
 
   return {

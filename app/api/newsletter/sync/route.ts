@@ -4,12 +4,13 @@
 // CRON_SECRET fails closed.
 //
 // Retries Loops syncs that failed, reconciles unsubscribes whose webhook never
-// arrived, prunes old rows, and warns at 80% of the confirmation cap. Returns
-// counts only.
+// arrived, prunes old rows (the retention periods in the privacy policy), and
+// warns at 80% of the confirmation cap. Returns counts only. The cleanup runs
+// even when Loops is not configured; a failed cleanup returns 500.
 
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
-import { runSync } from '@/lib/newsletter/handlers'
+import { runPrune, runSync } from '@/lib/newsletter/handlers'
 import { buildNewsletterDeps, log } from '@/lib/newsletter/service'
 
 export const runtime = 'nodejs'
@@ -26,14 +27,19 @@ function authorized(request: Request): boolean {
 
 export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ ok: false }, { status: 401 })
-  if (!process.env.LOOPS_API_KEY || !process.env.LOOPS_NEWSLETTER_LIST_ID) {
-    log('sync_not_configured')
-    return NextResponse.json({ ok: false, error: 'not_configured' }, { status: 500 })
-  }
   try {
-    const report = await runSync(buildNewsletterDeps())
-    log('sync_report', { ...report })
-    return NextResponse.json({ ok: true, ...report })
+    const deps = buildNewsletterDeps()
+    if (!process.env.LOOPS_API_KEY || !process.env.LOOPS_NEWSLETTER_LIST_ID) {
+      // The retention cleanup needs only the database, so it still runs. The
+      // 500 makes the skipped Loops work show as a failed cron run.
+      const pruned = await runPrune(deps.store, log)
+      log('sync_not_configured')
+      return NextResponse.json({ ok: false, error: 'not_configured', pruned }, { status: 500 })
+    }
+    const report = await runSync(deps)
+    const { pruned, ...counts } = report
+    log('sync_report', counts)
+    return NextResponse.json({ ok: pruned !== null, ...report }, { status: pruned === null ? 500 : 200 })
   } catch (err) {
     log('sync_error', { error: err instanceof Error ? err.message.slice(0, 120) : 'unknown' })
     return NextResponse.json({ ok: false }, { status: 500 })
