@@ -20,14 +20,32 @@ Tests: `node --test tests/newsletter.test.mts`.
    - A hard bounce or spam report blocks the address permanently.
    - After a voluntary unsubscribe, the person can only come back through a fresh signup and confirmation.
 4. **Daily job** (Vercel Cron, `GET /api/newsletter/sync`) does four things:
+   - deletes old rows (the retention cleanup, below);
    - retries failed Loops syncs;
    - finds unsubscribes whose webhook was missed;
-   - deletes old rows;
    - logs a warning at 80% of the confirmation cap.
+
+   The cleanup runs first and needs only the database. It still runs when the Loops variables are missing, and a cleanup failure doesn't stop the Loops work. Either problem makes the run return 500, so it shows as a failed cron run.
+
+   **`CRON_SECRET` must be set in Production.** Without it the route refuses every call, including Vercel's, and nothing runs, not even the cleanup the privacy policy promises.
 
 The server never sends `subscribed: true` for a contact that Loops reports as unsubscribed. The only exception is an address that unsubscribed earlier and has since confirmed a fresh opt-in.
 
 No marketing email is sent from code. Newsletters and launch emails are sent from the Loops dashboard to the list.
+
+## Retention cleanup (`newsletter_prune`)
+
+The privacy policy's retention periods depend on this. Each row is gone within a day of its limit, because the job runs daily.
+
+| What | Deleted |
+|---|---|
+| Rate-limit records (hashed IP and email) | once 30 days old, so kept up to 31 days |
+| Sign-ups never confirmed: the pending consent, its links and its "requested" history | 30 days after the last request. This also covers a second interest the person never confirmed, and a re-signup after unsubscribing |
+| Subscribers left with no consent at all | in the same run |
+| Processed webhook ids | after 30 days |
+| Confirmation links | 30 days after they expire |
+
+Unsubscribed and blocked addresses are kept. They are how an unsubscribe is honored. The run logs `[newsletter] pruned` with the counts and returns them in the JSON response.
 
 ## Limits (`lib/newsletter/config.ts`)
 
@@ -58,7 +76,18 @@ Use a separate Loops team for Preview and local. Loops has no sandbox.
    - Loops allows only one webhook endpoint per team.
    - If your plan has no webhooks, the daily job still catches unsubscribes, within a day.
 6. **Unsubscribe page (optional):** if Loops lets you set a redirect after unsubscribing, use `https://<site>/newsletter/unsubscribed`. (Not verified.)
-7. **Footer address:** TODO(email-footer). Loops requires a physical postal address in the email footer (Settings > Sending). It isn't set yet. Decide which address to use before sending any newsletter.
+7. **Segments, and who a campaign goes to:** Audience > Segments. Create two segments on the `interests` property:
+   - "Newsletter": `interests` contains `newsletter`;
+   - "Cloud waitlist": `interests` contains `cloud_waitlist`.
+
+   `contains` is safe here because neither value contains the other. (Check that Loops offers `contains` for string properties; if not, use one boolean property per interest instead and update `syncSubscriber`.)
+
+   **Send every campaign to the right segment. Never send a campaign to the whole audience, or to the list without a segment.**
+   - Newsletters go to "Newsletter". Launch emails go to "Cloud waitlist".
+   - Legacy waitlist contacts are on the list and subscribed in Loops, but they never agreed to the newsletter.
+   - Contacts added to Loops before this system existed may not be in Supabase at all.
+
+8. **Footer address:** TODO(email-footer). Loops requires a physical postal address in the email footer (Settings > Sending). It isn't set yet. Decide which address to use before sending any newsletter.
 
 ## Environment variables
 
@@ -96,7 +125,9 @@ There's no test mode. Use a separate Loops team, or an address you control, with
 
 The migration copies `public.waitlist` into the new tables as **confirmed `cloud_waitlist` only**, with a "Legacy" consent note. They are not subscribed to the newsletter. Each one is queued for the daily job, which then does one of two things:
 
-- adds the contact to the list with `interests=cloud_waitlist`;
+- adds the contact to the list with `interests=cloud_waitlist` (the property is overwritten with exactly that);
 - or, if Loops already has the contact as unsubscribed, records the unsubscribe in Supabase.
+
+The job syncs 50 queued rows per run, so a backlog of N legacy rows takes about N/50 days. Don't send a launch email to the "Cloud waitlist" segment until the queue is empty. Check with `select count(*) from email_subscribers where loops_sync_needed;`.
 
 `public.waitlist` is kept, but nothing writes to it any more.
