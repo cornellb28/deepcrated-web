@@ -327,6 +327,14 @@ begin
     where c.id = v_consent_id
     for update of s;
 
+  -- A block revokes every link, so check it before the token: the person is
+  -- told the address is blocked, not that the link expired.
+  if v_sub.status = 'blocked' then
+    return query select 'blocked'::text,
+      (select c.interest from public.email_consents c where c.id = v_consent_id), null::uuid;
+    return;
+  end if;
+
   update public.email_confirmation_tokens t
     set used_at = now()
     where t.token_hash = p_token_hash and t.used_at is null and t.revoked_at is null and t.expires_at > now()
@@ -345,11 +353,6 @@ begin
     else
       return query select 'expired'::text, v_consent.interest, null::uuid;
     end if;
-    return;
-  end if;
-
-  if v_sub.status = 'blocked' then
-    return query select 'blocked'::text, v_consent.interest, null::uuid;
     return;
   end if;
 

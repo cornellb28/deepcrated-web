@@ -108,6 +108,7 @@ export function createNewsletterStore(clock: { now: Date }) {
       const c = consents.find((x) => x.id === tok.consentId)!
       const s = subs.find((x) => x.id === c.subId)!
       const t = now()
+      if (s.status === 'blocked') return { result: 'blocked', interest: c.interest }
       if (tok.usedAt !== null || tok.revokedAt !== null || tok.expiresAt <= t) {
         if (tok.usedAt !== null) {
           return c.status === 'confirmed' && s.status === 'active'
@@ -117,7 +118,6 @@ export function createNewsletterStore(clock: { now: Date }) {
         return { result: 'expired', interest: c.interest }
       }
       tok.usedAt = t
-      if (s.status === 'blocked') return { result: 'blocked', interest: c.interest }
       c.status = 'confirmed'
       s.pendingResubscribe = s.pendingResubscribe || s.status === 'unsubscribed'
       s.status = 'active'

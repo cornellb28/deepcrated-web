@@ -675,3 +675,12 @@ test('legacy sync: a contact unsubscribed in Loops is recorded as unsubscribed, 
   assert.equal(await syncSubscriber(ctx.deps, legacyRow('gone@example.com')), 'unsubscribed_in_loops')
   assert.equal(ctx.fake.calls.filter((c) => c.op === 'update').length, 0)
 })
+
+test('a link clicked after the address was blocked reports blocked, not expired', async () => {
+  const ctx = setup()
+  await subscribe(ctx, 'a@example.com')
+  const token = lastToken(ctx, 'a@example.com')
+  await ctx.mem.store.markUnsubscribed('a@example.com', 'spam_report')
+  assert.equal((await confirmSubscription(ctx.deps, token)).status, 'blocked')
+  assert.equal(ctx.mem.sub('a@example.com')?.status, 'blocked')
+})
