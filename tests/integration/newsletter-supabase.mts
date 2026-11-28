@@ -29,7 +29,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHmac, randomBytes } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -137,6 +137,16 @@ const anon: SupabaseClient = createClient(SUPABASE_URL, ANON_KEY, {
 const work = mkdtempSync(join(tmpdir(), 'newsletter-it-'))
 mkdirSync(join(work, 'supabase/migrations'), { recursive: true })
 
+// With a localhost URL the CLI resets the running local stack, which it finds
+// by project_id. Point the temp workdir at the one running stack.
+if (REF === 'local') {
+  const names = execFileSync('docker', ['ps', '--format', '{{.Names}}'], { encoding: 'utf8' })
+    .split('\n')
+    .filter((n) => n.startsWith('supabase_db_'))
+  if (names.length !== 1) fail(`expected exactly one running local Supabase stack, found ${names.length}.`)
+  writeFileSync(join(work, 'supabase/config.toml'), `project_id = "${names[0].slice('supabase_db_'.length)}"\n`)
+}
+
 function cli(args: string[]) {
   try {
     execFileSync('supabase', [...args, '--db-url', DB_URL, '--workdir', work, '--yes'], {
@@ -163,7 +173,34 @@ async function waitFor(what: string, probe: () => PromiseLike<{ error: unknown }
 const all = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()
 const before = all.filter((f) => f < NEWSLETTER_MIGRATION)
 if (!all.includes(NEWSLETTER_MIGRATION)) fail('newsletter migration not found')
-for (const f of before) copyFileSync(join(MIGRATIONS, f), join(work, 'supabase/migrations', f))
+// The repo's first three migrations are committed EMPTY (placeholders for
+// schema that exists only on the remote), so a blank database cannot be built
+// from git alone. While that is so, the temp copy of the entitlements one gets
+// a minimal stand-in (the contract's entitlement record) so the later
+// migrations apply. Test workdir only; the repo file is never touched.
+const STUBS: Record<string, string> = {
+  '20260922000000_entitlements.sql': `
+create table public.entitlements (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  plan text not null default 'free',
+  status text not null default 'none',
+  current_period_end timestamptz,
+  stripe_customer_id text,
+  stripe_subscription_id text,
+  updated_at timestamptz not null default now()
+);
+alter table public.entitlements enable row level security;
+`
+}
+for (const f of before) {
+  const dest = join(work, 'supabase/migrations', f)
+  if (STUBS[f] && readFileSync(join(MIGRATIONS, f), 'utf8').trim() === '') {
+    console.log(`WARNING: ${f} is empty in the repo; using a test-only stand-in for it.`)
+    writeFileSync(dest, STUBS[f])
+  } else {
+    copyFileSync(join(MIGRATIONS, f), dest)
+  }
+}
 const lastBefore = before.at(-1)!.split('_')[0]
 
 console.log(`target: ${REF}. resetting to ${lastBefore} (${before.length} migrations)...`)
