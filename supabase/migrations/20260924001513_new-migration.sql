@@ -1,0 +1,3 @@
+-- Intentionally empty. Created by `supabase migration new` on 2026-09-23 in
+-- the desktop repo (deepcrated-v3) and never filled in, there or anywhere
+-- else. Kept so this version matches the remote migration history.
