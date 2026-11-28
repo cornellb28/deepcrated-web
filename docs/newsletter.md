@@ -104,6 +104,10 @@ These are server only and set per environment. See `.env.local.example`.
 
 If any of the first five (plus the Supabase variables) is missing, signups still get the normal response, but nothing is stored or sent. The server logs `[newsletter] not_configured`.
 
+## Production
+
+To apply the migration in production, follow [newsletter-production-runbook.md](newsletter-production-runbook.md).
+
 ## Integration test against a real Supabase
 
 `npm run test:newsletter:integration` runs the migrations and `lib/newsletter/service.ts` against a real Postgres and PostgREST. Loops is faked, so nothing is sent.
