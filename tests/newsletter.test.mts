@@ -13,7 +13,7 @@ import {
   syncSubscriber,
   type Deps
 } from '../lib/newsletter/handlers.ts'
-import { ACCEPTED_BODY, handleSubscribeRequest } from '../lib/newsletter/http.ts'
+import { ACCEPTED_BODY, handleSubscribeRequest, UNAVAILABLE_BODY } from '../lib/newsletter/http.ts'
 import { createLoopsClient, LoopsError } from '../lib/newsletter/loops-core.ts'
 import { createNewsletterStore } from './helpers/newsletter-store.mts'
 import { createFakeLoops } from './helpers/fake-loops.mts'
@@ -153,6 +153,50 @@ test('every submission gets a byte-identical response, and work is deferred', as
   }
   assert.equal(new Set(seen).size, 1)
   assert.equal(JSON.parse(seen[0]).body, ACCEPTED_BODY)
+})
+
+test('signup endpoint: a missing setting gives every submission the same 503, and nothing runs', async () => {
+  const requests = [
+    JSON.stringify({ email: 'new@example.com', consent: true, consentVersion: 'newsletter-2026-11-22' }),
+    JSON.stringify({ email: 'x@example.com' }),
+    '{not json',
+    ''
+  ]
+  const seen: string[] = []
+  const logged: Array<[string, Record<string, string> | undefined]> = []
+  for (const text of requests) {
+    let scheduled = 0
+    const res = await handleSubscribeRequest(new Request('https://example.invalid/api/waitlist', { method: 'POST', body: text }), {
+      ip: '203.0.113.9',
+      schedule: () => void scheduled++,
+      process: async () => {
+        throw new Error('must not run')
+      },
+      missingConfig: () => 'LOOPS_CONFIRM_TRANSACTIONAL_ID',
+      log: (event, fields) => void logged.push([event, fields])
+    })
+    assert.equal(scheduled, 0)
+    seen.push(JSON.stringify({ status: res.status, headers: [...res.headers.entries()], body: await res.text() }))
+  }
+  assert.equal(new Set(seen).size, 1)
+  assert.equal(JSON.parse(seen[0]).status, 503)
+  assert.equal(JSON.parse(seen[0]).body, UNAVAILABLE_BODY)
+  // Only the setting's name is logged, never the request.
+  assert.deepEqual(logged[0], ['not_configured', { missing: 'LOOPS_CONFIRM_TRANSACTIONAL_ID' }])
+  assert.ok(!JSON.stringify(logged).includes('example.com'))
+})
+
+test('signup endpoint: with every setting present the normal 200 is unchanged', async () => {
+  let scheduled = 0
+  const res = await handleSubscribeRequest(new Request('https://example.invalid/api/waitlist', { method: 'POST', body: '{}' }), {
+    ip: '203.0.113.9',
+    schedule: () => void scheduled++,
+    process: async () => {},
+    missingConfig: () => null
+  })
+  assert.equal(scheduled, 1)
+  assert.equal(res.status, 200)
+  assert.equal(await res.text(), ACCEPTED_BODY)
 })
 
 // ── Tokens ────────────────────────────────────────────────────────────────

@@ -232,8 +232,31 @@ export function createSupabaseNewsletterStore(admin: SupabaseClient): Newsletter
   }
 }
 
+// Failures that mean someone didn't get what they asked for, or a job didn't
+// run, log at error level so they stand out in Vercel's logs. Everything
+// else is a warning. Fields are codes and counts only, never an address or
+// a token.
+const ERROR_EVENTS = new Set([
+  'not_configured',
+  'confirmation_send_failed',
+  'confirmation_not_sent',
+  'confirmation_cap_reached',
+  'subscribe_error',
+  'confirm_error',
+  'loops_sync_failed',
+  'reconcile_failed',
+  'webhook_error',
+  'webhook_failed',
+  'webhook_not_configured',
+  'webhook_followup_error',
+  'prune_failed',
+  'sync_error',
+  'sync_not_configured'
+])
+
 export function log(event: string, fields?: Record<string, string | number | null>) {
-  console.warn(`[newsletter] ${event}`, fields ?? {})
+  const write = ERROR_EVENTS.has(event) ? console.error : console.warn
+  write(`[newsletter] ${event}`, fields ?? {})
 }
 
 export function buildNewsletterDeps(): Deps {
@@ -252,7 +275,9 @@ export function buildNewsletterDeps(): Deps {
 }
 
 // Everything a signup needs before it may store anything or send an email.
-function missingSubscribeConfig(): string | null {
+// The signup routes check it before answering (a 503 for everyone when one is
+// missing); runSubscribe checks again in case it changes in between.
+export function missingSubscribeConfig(): string | null {
   for (const name of [
     'NEXT_PUBLIC_SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
@@ -281,7 +306,9 @@ export async function runSubscribe(body: unknown, ip: string, forcedInterest?: I
       return
     }
     const outcome = await processSubscribe(buildNewsletterDeps(), parseSubscribe(body, forcedInterest), ip)
-    if (outcome !== 'sent' && outcome !== 'ignored') log('subscribe_outcome', { outcome })
+    // The visitor was told to check their email; this is the loud trace.
+    if (outcome === 'send_failed') log('confirmation_not_sent', { outcome })
+    else if (outcome !== 'sent' && outcome !== 'ignored') log('subscribe_outcome', { outcome })
   } catch (err) {
     log('subscribe_error', { error: err instanceof Error ? err.message.slice(0, 120) : 'unknown' })
   }

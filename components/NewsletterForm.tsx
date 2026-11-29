@@ -4,7 +4,7 @@
 // submission the same way, so the only success state is "check your email".
 
 import { useState } from 'react'
-import { CheckYourEmail, ConsentCheckbox } from '@/components/ConsentCheckbox'
+import { CheckYourEmail, ConsentCheckbox, UNAVAILABLE } from '@/components/ConsentCheckbox'
 import { Button } from '@/components/ui'
 import { CURRENT_CONSENT } from '@/lib/newsletter/config'
 
@@ -15,6 +15,7 @@ const FIELD =
 
 export function NewsletterForm({ source = 'newsletter' }: { source?: 'newsletter' | 'welcome' }) {
   const [state, setState] = useState<State>('idle')
+  const [error, setError] = useState('')
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -33,8 +34,11 @@ export function NewsletterForm({ source = 'newsletter' }: { source?: 'newsletter
           website: data.get('website')
         })
       })
-      setState(res.ok ? 'done' : 'error')
+      if (res.ok) return setState('done')
+      setError(res.status === 503 ? UNAVAILABLE : 'Something went wrong. Please try again.')
+      setState('error')
     } catch {
+      setError('Could not reach the server. Check your connection and try again.')
       setState('error')
     }
   }
@@ -73,7 +77,7 @@ export function NewsletterForm({ source = 'newsletter' }: { source?: 'newsletter
 
       {state === 'error' && (
         <p role="alert" className="text-[13px] text-warn">
-          Could not reach the server. Check your connection and try again.
+          {error}
         </p>
       )}
     </form>

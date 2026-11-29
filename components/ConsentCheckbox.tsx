@@ -19,6 +19,10 @@ export function ConsentCheckbox({ interest, id }: { interest: Interest; id: stri
   )
 }
 
+// Shown when the server answers 503: signups are switched off because a
+// server setting is missing, for every visitor alike.
+export const UNAVAILABLE = 'Signups aren’t working right now. Nothing was saved and no email was sent. Please try again later.'
+
 // Shown after any signup. Every submission gets the same response, so this
 // must be true whether or not an email was actually sent.
 export function CheckYourEmail() {

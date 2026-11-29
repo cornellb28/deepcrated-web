@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckYourEmail, ConsentCheckbox } from '@/components/ConsentCheckbox'
+import { CheckYourEmail, ConsentCheckbox, UNAVAILABLE } from '@/components/ConsentCheckbox'
 import { Button } from '@/components/ui'
 import { CURRENT_CONSENT } from '@/lib/newsletter/config'
 import { DJ_TYPES } from '@/lib/waitlist'
@@ -36,7 +36,7 @@ export function WaitlistForm() {
       })
       // The server answers every submission the same way (see /api/waitlist).
       if (res.ok) return setState('success')
-      setMessage('Something went wrong. Please try again.')
+      setMessage(res.status === 503 ? UNAVAILABLE : 'Something went wrong. Please try again.')
       setState('error')
     } catch {
       setMessage('Could not reach the server. Check your connection and try again.')

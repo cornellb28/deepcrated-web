@@ -6,12 +6,13 @@
 // Body: { email, consent: true, consentVersion, djType?, djSoftware?,
 //         source?, website (honeypot) }
 //
-// Every submission gets the same 200 {"ok":true}. The old public.waitlist
+// Every submission gets the same 200 {"ok":true} (a 503 for everyone if the
+// server is missing a setting). The old public.waitlist
 // table is no longer written; its rows were copied into email_subscribers.
 
 import { after } from 'next/server'
 import { handleSubscribeRequest } from '@/lib/newsletter/http'
-import { runSubscribe } from '@/lib/newsletter/service'
+import { log, missingSubscribeConfig, runSubscribe } from '@/lib/newsletter/service'
 import { clientIp } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
   return handleSubscribeRequest(request, {
     ip: clientIp(request),
     schedule: (task) => after(task),
-    process: (body, ip) => runSubscribe(body, ip, 'cloud_waitlist')
+    process: (body, ip) => runSubscribe(body, ip, 'cloud_waitlist'),
+    missingConfig: missingSubscribeConfig,
+    log
   })
 }
