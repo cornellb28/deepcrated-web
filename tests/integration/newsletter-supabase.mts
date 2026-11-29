@@ -173,34 +173,14 @@ async function waitFor(what: string, probe: () => PromiseLike<{ error: unknown }
 const all = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()
 const before = all.filter((f) => f < NEWSLETTER_MIGRATION)
 if (!all.includes(NEWSLETTER_MIGRATION)) fail('newsletter migration not found')
-// The repo's first three migrations are committed EMPTY (placeholders for
-// schema that exists only on the remote), so a blank database cannot be built
-// from git alone. While that is so, the temp copy of the entitlements one gets
-// a minimal stand-in (the contract's entitlement record) so the later
-// migrations apply. Test workdir only; the repo file is never touched.
-const STUBS: Record<string, string> = {
-  '20260922000000_entitlements.sql': `
-create table public.entitlements (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  plan text not null default 'free',
-  status text not null default 'none',
-  current_period_end timestamptz,
-  stripe_customer_id text,
-  stripe_subscription_id text,
-  updated_at timestamptz not null default now()
-);
-alter table public.entitlements enable row level security;
-`
+// The whole chain must replay from git. An empty file means the branch predates
+// chore/restore-entitlements-migrations, which fills the entitlements ones.
+const empty = before.filter((f) => readFileSync(join(MIGRATIONS, f), 'utf8').trim() === '')
+if (empty.length) {
+  rmSync(work, { recursive: true, force: true })
+  fail(`empty migration file(s): ${empty.join(', ')}. Merge chore/restore-entitlements-migrations first.`)
 }
-for (const f of before) {
-  const dest = join(work, 'supabase/migrations', f)
-  if (STUBS[f] && readFileSync(join(MIGRATIONS, f), 'utf8').trim() === '') {
-    console.log(`WARNING: ${f} is empty in the repo; using a test-only stand-in for it.`)
-    writeFileSync(dest, STUBS[f])
-  } else {
-    copyFileSync(join(MIGRATIONS, f), dest)
-  }
-}
+for (const f of before) copyFileSync(join(MIGRATIONS, f), join(work, 'supabase/migrations', f))
 const lastBefore = before.at(-1)!.split('_')[0]
 
 console.log(`target: ${REF}. resetting to ${lastBefore} (${before.length} migrations)...`)
