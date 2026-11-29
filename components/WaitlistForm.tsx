@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { CheckYourEmail, ConsentCheckbox } from '@/components/ConsentCheckbox'
 import { Button } from '@/components/ui'
+import { CURRENT_CONSENT } from '@/lib/newsletter/config'
 import { DJ_TYPES } from '@/lib/waitlist'
 
 type State = 'idle' | 'loading' | 'success' | 'error'
@@ -26,12 +28,15 @@ export function WaitlistForm() {
           email: data.get('email'),
           djType: data.get('djType'),
           djSoftware: data.get('djSoftware'),
+          consent: data.get('consent') === 'on',
+          consentVersion: CURRENT_CONSENT.cloud_waitlist.version,
+          source: 'waitlist',
           website: data.get('website')
         })
       })
-      const body = await res.json().catch(() => ({}))
-      if (res.ok && body.ok) return setState('success')
-      setMessage(body.error ?? 'Something went wrong. Please try again.')
+      // The server answers every submission the same way (see /api/waitlist).
+      if (res.ok) return setState('success')
+      setMessage('Something went wrong. Please try again.')
       setState('error')
     } catch {
       setMessage('Could not reach the server. Check your connection and try again.')
@@ -39,16 +44,7 @@ export function WaitlistForm() {
     }
   }
 
-  if (state === 'success') {
-    return (
-      <div role="status" className="rounded-2xl bg-surface-3 p-6 text-center">
-        <p className="text-[18px] font-semibold text-ink">You’re on the list</p>
-        <p className="mt-2 text-[14px] text-muted">
-          We’ll email you when cloud sync and mobile are ready. Nothing else, and you can unsubscribe any time.
-        </p>
-      </div>
-    )
-  }
+  if (state === 'success') return <CheckYourEmail />
 
   const busy = state === 'loading'
 
@@ -97,6 +93,8 @@ export function WaitlistForm() {
           className={FIELD}
         />
       </div>
+
+      <ConsentCheckbox interest="cloud_waitlist" id="wl-consent" />
 
       {/* Honeypot: hidden from people and assistive tech, bots fill it in. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
