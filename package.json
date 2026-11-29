@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:newsletter:integration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/integration/register.mjs tests/integration/newsletter-supabase.mts"
+    "test:newsletter:integration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/integration/register.mjs tests/integration/newsletter-supabase.mts",
+    "newsletter:preflight": "node scripts/newsletter-preflight.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1144.0",
