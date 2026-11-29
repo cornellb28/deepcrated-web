@@ -2,7 +2,15 @@
 
 Applies `supabase/migrations/20261122000000_email_subscribers.sql` to the production Supabase project, then ships the newsletter code. Run the steps in order. Stop at any step whose check fails.
 
-Run every command from the website repo on `main`, after `feature/newsletter` is merged.
+**Don't merge the newsletter PR until step 6.** Merging to `main` deploys to Production automatically, and the new code calls database functions that exist only once the migration has run. Deploying first would break the waitlist and newsletter signups until step 4.
+
+Run steps 1 to 5 from a checkout of `feature/newsletter`, after the migrations PR (`chore/restore-entitlements-migrations`) is merged and `main` has been merged into this branch, so the checkout has both `20261121000000` and `20261122000000`:
+
+```sh
+git fetch origin
+git switch feature/newsletter
+git merge origin/main
+```
 
 ## Before you start
 
@@ -157,9 +165,9 @@ select count(*) from public.email_subscribers where email = 'anon-check@example.
 
 **The migration is recorded.** `supabase migration list --linked` shows `20261122000000` under both Local and Remote.
 
-## 6. Deploy the code, then catch up
+## 6. Merge, deploy, then catch up
 
-Deploy `main` to Production right after step 5. Until the new code is live, the old `/api/waitlist` still writes to `public.waitlist`, and those rows are not copied. After the deploy, check for them:
+Right after step 5, merge the newsletter PR into `main`. That starts the Production deploy; wait for it to finish in Vercel. Until the new code is live, the old `/api/waitlist` still writes to `public.waitlist`, and those rows are not copied. After the deploy, check for them:
 
 ```sql
 select count(*) as missed
