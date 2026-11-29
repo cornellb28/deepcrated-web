@@ -34,8 +34,8 @@ supabase migration list --linked
 
 The **Local** and **Remote** columns must match on every row, except one: `20261122000000`, which appears under Local only.
 
-- **A version appears under Remote only:** stop. Do not run `migration repair` to hide it. It is a migration that was applied from another repo and is missing here. The likely candidates are `20261006000000` and `20261006000100` (`stats_events`) from the desktop repo. Copy them byte for byte from `deepcrated-v3/supabase/migrations/` into this repo, commit, and run `migration list` again.
-- **Any version other than `20261122000000` appears under Local only:** stop, and find out why it is pending before going on.
+- **Any version appears under Remote only:** stop. Don't run `migration repair` to hide it, and don't push. Production has a migration this repo doesn't, so find out where it came from before going on.
+- **Any version other than `20261122000000` appears under Local only:** stop, and find out why it is pending before going on. The exception is `20261121000000_reconcile_production.sql`, if this is the first push since `chore/restore-entitlements-migrations` was merged: it is safe to apply in the same push, and `db push` then lists two migrations below.
 
 Then preview what `db push` would do:
 
@@ -43,7 +43,7 @@ Then preview what `db push` would do:
 supabase db push --linked --dry-run
 ```
 
-It must list exactly one migration: `20261122000000_email_subscribers.sql`.
+It must list `20261122000000_email_subscribers.sql`, and nothing else except `20261121000000_reconcile_production.sql` if it is still pending.
 
 ## 3. Record the waitlist count
 
