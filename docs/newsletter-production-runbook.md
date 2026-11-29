@@ -12,13 +12,89 @@ git switch feature/newsletter
 git merge origin/main
 ```
 
+## Before you merge
+
+Tick all of these before step 4. Details for each are in `docs/newsletter.md`.
+
+### Vercel Production environment variables
+
+Names only; never paste values into a ticket or chat. All are server-only except the two `NEXT_PUBLIC_` ones.
+
+- [ ] `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (already set for the rest of the site)
+- [ ] `NEXT_PUBLIC_SITE_URL`: the custom domain with `https://`. Without it, confirmation links use the deployment's generated `*.vercel.app` hostname.
+- [ ] `EMAIL_HASH_SECRET`: 32+ random bytes
+- [ ] `LOOPS_API_KEY`
+- [ ] `LOOPS_CONFIRM_TRANSACTIONAL_ID`
+- [ ] `LOOPS_NEWSLETTER_LIST_ID`
+- [ ] `LOOPS_WEBHOOK_SECRET`
+- [ ] `CRON_SECRET`: without it the daily job gets 401 and never runs
+
+Check them without printing any value:
+
+```sh
+vercel env pull --environment=production .env.production.local
+npm run newsletter:preflight -- .env.production.local
+rm .env.production.local
+```
+
+Every line must say `OK`. `EMPTY` usually means a Sensitive variable, which `vercel env pull` can't read: check that one in the dashboard instead. If any of the first six is missing, `/api/waitlist` and `/api/newsletter/subscribe` answer 503 to every visitor, and the logs show `[newsletter] not_configured` with the variable's name.
+
+### Loops setup
+
+The code uses these exact strings.
+
+- [ ] **Mailing list** created. Its ID is in `LOOPS_NEWSLETTER_LIST_ID`.
+- [ ] **Contact property** `interests`, type string. The code writes `newsletter`, `cloud_waitlist`, or both, comma-separated. It also writes `source` (`newsletter`, `waitlist` or `welcome`).
+- [ ] **Transactional email** "Confirm your subscription", **published**, ID in `LOOPS_CONFIRM_TRANSACTIONAL_ID`. It uses the data variables `confirmUrl` (the button link) and `topic`. `topic` is `the DeepCrated newsletter` or `the DeepCrated cloud waitlist`.
+- [ ] **Webhook** endpoint `https://<site>/api/newsletter/loops-webhook`, subscribed to `contact.unsubscribed`, `contact.mailingList.unsubscribed`, `email.hardBounced` and `email.spamReported`. Its signing secret is in `LOOPS_WEBHOOK_SECRET`.
+- [ ] **Segments** "Newsletter" (`interests` contains `newsletter`) and "Cloud waitlist" (`interests` contains `cloud_waitlist`). Never send a campaign to the whole audience.
+- [ ] **Footer postal address** (Settings > Sending): still `TODO(email-footer)` in `docs/newsletter.md`. Needed before any newsletter goes out, not before the merge.
+
+### Placeholders still in the privacy draft
+
+None are in the newsletter pages or the docs. In `lib/privacy-policy.tsx`:
+
+| Line | Placeholder |
+|---|---|
+| 20 | `TODO(legal)`: Terms of Service still need to be written |
+| 67 | `TODO(legal)`: restore the app update-check description once the desktop updater is configured |
+| 91 | `TODO(legal)`: draft newsletter and double opt-in wording for owner review; bump `POLICY_CONFIG.lastUpdated` when it ships |
+| 97 | `TODO(legal)`: AI features section is a draft of a planned design |
+| 105 | `[CONFIRM: AI provider name]`, `[CONFIRM: verify against the provider's current API terms]`, `[CONFIRM: provider retention period]` |
+| 113 | `TODO(legal)`: cloud sync identifiers section is a draft of a planned design |
+| 167 | `[CONFIRM: AI provider name]` |
+| 199 | `TODO(legal)`: draft retention periods (14 / 60 / 60 days); the cloud retention pipeline isn't built |
+| 210 | `[CONFIRM: backup retention]` |
+| 239 | `[CONFIRM: regions for Vercel, Backblaze B2 and the AI provider]` |
+| 249 | `[CONFIRM: owner approves timeline]`, `[CONFIRM: add jurisdiction-specific sections after legal review]` |
+| 259 | `[CONFIRM: owner picks age threshold]` |
+
+Also `app/waitlist/page.tsx:35`: `TODO(legal)`: add a Terms of Service link once that page exists.
+
+### Production test with your own address
+
+This needs the new code live, so run it **right after the deploy in step 6**, before the signup is linked or announced anywhere. If any check fails, roll back the code (see Rolling back).
+
+1. [ ] Sign up at `https://<site>/newsletter` with your own address. Exactly one "Confirm your subscription" email arrives, and its button points at `https://<site>/newsletter/confirm?token=…` on your custom domain.
+2. [ ] Open the link and press Confirm. The page says you're subscribed.
+3. [ ] In Loops, find the contact: it is subscribed, on the mailing list, has `interests` = `newsletter`, and appears in the "Newsletter" segment (not "Cloud waitlist").
+4. [ ] Unsubscribe with the link in a Loops email footer.
+5. [ ] Within a minute, check it synced back. Expect `unsubscribed`, and the consent `withdrawn`:
+
+   ```sql
+   select s.status, c.interest, c.status as consent
+   from public.email_subscribers s join public.email_consents c on c.subscriber_id = s.id
+   where s.email = '<your address>';
+   ```
+
+   If it still says `active`, the webhook isn't reaching the site: check the endpoint URL and `LOOPS_WEBHOOK_SECRET`.
+
 ## Before you start
 
 - [ ] Pick a quiet time. The migration runs in seconds, but steps 4 to 6 should happen within a few minutes of each other.
 - [ ] Log in to the CLI: `supabase login`. Check the repo is linked to production: `supabase projects list` marks the linked project.
 - [ ] Have the database password ready. The CLI asks for it, or reads `SUPABASE_DB_PASSWORD`.
-- [ ] Set the newsletter env vars in Vercel **Production**: `LOOPS_API_KEY`, `LOOPS_CONFIRM_TRANSACTIONAL_ID`, `LOOPS_NEWSLETTER_LIST_ID`, `LOOPS_WEBHOOK_SECRET`, `EMAIL_HASH_SECRET`, `CRON_SECRET`. See `docs/newsletter.md`.
-- [ ] Finish the Loops setup in `docs/newsletter.md`, steps 1 to 7.
+- [ ] Everything in **Before you merge** above is ticked, apart from the production test.
 
 ## 1. Back up
 
@@ -217,16 +293,15 @@ Then run the first query of step 5 again. All three numbers must match.
 
 ## 7. Smoke test
 
-1. Sign up at `/newsletter` with an address you control. One confirmation email should arrive.
-2. Press Confirm. Check the contact is on the list in Loops with `interests=newsletter`.
-3. Run the daily job once by hand:
+1. Run the **Production test with your own address** from Before you merge.
+2. Run the daily job once by hand:
 
    ```sh
    curl -H "Authorization: Bearer $CRON_SECRET" https://<site>/api/newsletter/sync
    ```
 
    Expect `"ok":true`, and a `pruned` object with the deletion counts.
-4. Over the next days, check the legacy sync queue drains. It syncs 50 rows per daily run:
+3. Over the next days, check the legacy sync queue drains. It syncs 50 rows per daily run:
 
    ```sql
    select count(*) from public.email_subscribers where loops_sync_needed;
