@@ -43,6 +43,7 @@ export interface SyncRow {
   pendingResubscribe: boolean
   interests: Interest[]
   source: string | null
+  djSoftware: string | null
   generation: number
 }
 

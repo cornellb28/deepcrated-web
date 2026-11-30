@@ -7,6 +7,7 @@ export interface FakeContact {
   mailingLists: Record<string, boolean>
   interests?: string
   source?: string
+  djSoftware?: string
 }
 
 export function createFakeLoops() {
@@ -44,6 +45,7 @@ export function createFakeLoops() {
       Object.assign(c.mailingLists, body.mailingLists ?? {})
       if (body.interests !== undefined) c.interests = body.interests
       if (body.source !== undefined) c.source = body.source
+      if (body.djSoftware !== undefined) c.djSoftware = body.djSoftware
       contacts.set(body.email, c)
     }
   }

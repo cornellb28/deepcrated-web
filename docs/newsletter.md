@@ -63,7 +63,7 @@ Use a separate Loops team for Preview and local. Loops has no sandbox.
 
 1. **API key:** Settings > API. Put it in `LOOPS_API_KEY`.
 2. **Mailing list:** Audience > Lists. Create one list (for example "DeepCrated") and put its ID in `LOOPS_NEWSLETTER_LIST_ID`.
-3. **Contact property:** Audience > Properties. Add a **string** property named `interests`. Its value is comma-separated, `newsletter` and/or `cloud_waitlist`.
+3. **Contact property:** Audience > Properties. Add a **string** property named `interests`. Its value is comma-separated, `newsletter` and/or `cloud_waitlist`. Add a second **string** property named `djSoftware`: one of `Serato`, `Rekordbox`, `Traktor`, `Virtual DJ`, `Other`, set only for waitlist signups that answered "What do you DJ with?". `source` is a standard Loops field and should already be there; check it under Audience > Properties.
    - Loops says properties must exist before the API uses them.
    - It does not document what happens if one is missing.
 4. **Transactional email:** Transactional. Create and publish "Confirm your subscription".

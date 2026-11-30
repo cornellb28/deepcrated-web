@@ -122,6 +122,11 @@ test('parse: /api/waitlist forces cloud_waitlist and needs the waitlist wording'
   assert.equal(p?.interest, 'cloud_waitlist')
   assert.equal(p?.source, 'waitlist')
   assert.equal(p?.djType, 'working')
+  assert.equal(p?.djSoftware, 'Serato')
+  // An unlisted software value is dropped, not a reason to reject the signup.
+  const q = parseSubscribe(body('a@example.com', 'cloud_waitlist', { djSoftware: 'Winamp' }), 'cloud_waitlist')
+  assert.equal(q?.email, 'a@example.com')
+  assert.equal(q?.djSoftware, null)
 })
 
 // ── Identical responses ───────────────────────────────────────────────────
@@ -692,13 +697,14 @@ test('a failed cleanup is reported and does not stop the Loops sync', async () =
 
 // ── Legacy waitlist rows (as the migration queues them) ──────────────────
 
-const legacyRow = (email: string) => ({
+const legacyRow = (email: string, djSoftware: string | null = null) => ({
   id: `legacy-${email}`,
   email,
   status: 'active' as const,
   pendingResubscribe: false,
   interests: ['cloud_waitlist' as const],
   source: 'waitlist',
+  djSoftware,
   generation: 1
 })
 
@@ -711,6 +717,14 @@ test('legacy sync: an existing subscribed Loops contact gets interests=cloud_wai
   assert.deepEqual(update.mailingLists, { [LIST]: true })
   assert.equal('subscribed' in update, false)
   assert.equal(ctx.fake.contacts.get('old@example.com')?.interests, 'cloud_waitlist')
+})
+
+test('sync: djSoftware reaches Loops as a listed option; legacy free text becomes Other', async () => {
+  const ctx = setup()
+  await syncSubscriber(ctx.deps, legacyRow('a@example.com', 'rekordbox'))
+  await syncSubscriber(ctx.deps, legacyRow('b@example.com', 'Serato DJ Pro 3'))
+  assert.equal(ctx.fake.contacts.get('a@example.com')?.djSoftware, 'Rekordbox')
+  assert.equal(ctx.fake.contacts.get('b@example.com')?.djSoftware, 'Other')
 })
 
 test('legacy sync: a contact unsubscribed in Loops is recorded as unsubscribed, never resubscribed', async () => {

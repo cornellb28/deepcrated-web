@@ -21,6 +21,7 @@ export interface LoopsClient {
     mailingLists?: Record<string, boolean>
     source?: string
     interests?: string
+    djSoftware?: string
   }): Promise<void>
 }
 

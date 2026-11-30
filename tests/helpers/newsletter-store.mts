@@ -15,6 +15,7 @@ interface Sub {
   lastError: string | null
   checkedAt: number
   unsubscribeReason: string | null
+  djSoftware: string | null
 }
 interface Consent {
   id: string
@@ -56,6 +57,7 @@ export function createNewsletterStore(clock: { now: Date }) {
       pendingResubscribe: s.pendingResubscribe,
       interests: confirmed.map((c) => c.interest),
       source: confirmed.sort((a, b) => b.requestedAt - a.requestedAt)[0]?.source ?? null,
+      djSoftware: s.djSoftware,
       generation: s.generation
     }
   }
@@ -75,10 +77,11 @@ export function createNewsletterStore(clock: { now: Date }) {
       await tick()
       let s = subByEmail(a.email)
       if (!s) {
-        s = { id: id(), email: a.email, status: 'active', pendingResubscribe: false, syncNeeded: false, generation: 0, attempts: 0, lastError: null, checkedAt: 0, unsubscribeReason: null }
+        s = { id: id(), email: a.email, status: 'active', pendingResubscribe: false, syncNeeded: false, generation: 0, attempts: 0, lastError: null, checkedAt: 0, unsubscribeReason: null, djSoftware: null }
         subs.push(s)
       }
       if (s.status === 'blocked') return { result: 'blocked' }
+      s.djSoftware = a.djSoftware ?? s.djSoftware
       let c = consents.find((x) => x.subId === s!.id && x.interest === a.interest)
       if (c && c.status === 'confirmed' && s.status === 'active') return { result: 'already_confirmed' }
       if (!c) {
@@ -133,7 +136,7 @@ export function createNewsletterStore(clock: { now: Date }) {
       const block = reason === 'hard_bounce' || reason === 'spam_report'
       let s = subByEmail(email)
       if (!s && block) {
-        s = { id: id(), email, status: 'active', pendingResubscribe: false, syncNeeded: false, generation: 0, attempts: 0, lastError: null, checkedAt: 0, unsubscribeReason: null }
+        s = { id: id(), email, status: 'active', pendingResubscribe: false, syncNeeded: false, generation: 0, attempts: 0, lastError: null, checkedAt: 0, unsubscribeReason: null, djSoftware: null }
         subs.push(s)
       }
       if (!s) return 'not_found'

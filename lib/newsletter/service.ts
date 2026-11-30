@@ -27,12 +27,13 @@ function check<T>(res: { data: T | null; error: { message: string; code?: string
   return res.data as T
 }
 
-const SYNC_SELECT = 'id, email, status, pending_resubscribe, sync_generation, email_consents(interest, status, source, requested_at)'
+const SYNC_SELECT = 'id, email, status, dj_software, pending_resubscribe, sync_generation, email_consents(interest, status, source, requested_at)'
 
 interface SyncSelectRow {
   id: string
   email: string
   status: SubscriberStatus
+  dj_software: string | null
   pending_resubscribe: boolean
   sync_generation: number
   email_consents: Array<{ interest: Interest; status: string; source: string; requested_at: string }>
@@ -49,6 +50,7 @@ function toSyncRow(r: SyncSelectRow): SyncRow {
     pendingResubscribe: r.pending_resubscribe,
     interests: confirmed.map((c) => c.interest),
     source: confirmed[0]?.source ?? null,
+    djSoftware: r.dj_software ?? null,
     generation: Number(r.sync_generation)
   }
 }

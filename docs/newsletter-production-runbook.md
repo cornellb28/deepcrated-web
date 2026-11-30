@@ -44,7 +44,8 @@ Every line must say `OK`. `EMPTY` usually means a Sensitive variable, which `ver
 The code uses these exact strings.
 
 - [ ] **Mailing list** created. Its ID is in `LOOPS_NEWSLETTER_LIST_ID`.
-- [ ] **Contact property** `interests`, type string. The code writes `newsletter`, `cloud_waitlist`, or both, comma-separated. It also writes `source` (`newsletter`, `waitlist` or `welcome`).
+- [ ] **Contact property** `interests`, type string. The code writes `newsletter`, `cloud_waitlist`, or both, comma-separated. It also writes `source` (`newsletter`, `waitlist` or `welcome`), which is a standard Loops contact field: check it exists under Audience > Properties.
+- [ ] **Contact property** `djSoftware`, type string. Waitlist signups only, when given: exactly one of `Serato`, `Rekordbox`, `Traktor`, `Virtual DJ`, `Other`. Old waitlist rows with free text are sent as `Other` unless they name one of the four.
 - [ ] **Transactional email** "Confirm your subscription", **published**, ID in `LOOPS_CONFIRM_TRANSACTIONAL_ID`. It uses the data variables `confirmUrl` (the button link) and `topic`. `topic` is `the DeepCrated newsletter` or `the DeepCrated cloud waitlist`.
 - [ ] **Webhook** endpoint `https://<site>/api/newsletter/loops-webhook`, subscribed to `contact.unsubscribed`, `contact.mailingList.unsubscribed`, `email.hardBounced` and `email.spamReported`. Its signing secret is in `LOOPS_WEBHOOK_SECRET`.
 - [ ] **Segments** "Newsletter" (`interests` contains `newsletter`) and "Cloud waitlist" (`interests` contains `cloud_waitlist`). Never send a campaign to the whole audience.
@@ -69,7 +70,7 @@ None are in the newsletter pages or the docs. In `lib/privacy-policy.tsx`:
 | 249 | `[CONFIRM: owner approves timeline]`, `[CONFIRM: add jurisdiction-specific sections after legal review]` |
 | 259 | `[CONFIRM: owner picks age threshold]` |
 
-Also `app/waitlist/page.tsx:35`: `TODO(legal)`: add a Terms of Service link once that page exists.
+Also `app/waitlist/page.tsx:29`: `TODO(legal)`: add a Terms of Service link once that page exists.
 
 ### Production test with your own address
 

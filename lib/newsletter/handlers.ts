@@ -28,7 +28,7 @@ import {
 import { hmacHex, isTokenShape, sha256Hex, verifyLoopsSignature } from './crypto.ts'
 import { loopsErrorCode, type LoopsClient } from './loops-core.ts'
 import type { NewsletterStore, PruneCounts, SyncRow, UnsubscribeReason } from './types.ts'
-import { normalizeDjType, normalizeEmail, normalizeSoftware } from '../waitlist.ts'
+import { normalizeDjType, normalizeEmail, normalizeSoftware, softwareForLoops } from '../waitlist.ts'
 
 export interface Deps {
   store: NewsletterStore
@@ -218,12 +218,14 @@ export async function syncSubscriber(deps: Deps, row: SyncRow): Promise<SyncOutc
         return 'unsubscribed_in_loops'
       }
       const subscribe = !contact || !contact.subscribed
+      const djSoftware = softwareForLoops(row.djSoftware)
       await loops.updateContact({
         email: row.email,
         ...(subscribe ? { subscribed: true } : {}),
         mailingLists: { [deps.listId]: true },
         interests: row.interests.join(','),
-        ...(row.source ? { source: row.source } : {})
+        ...(row.source ? { source: row.source } : {}),
+        ...(djSoftware ? { djSoftware } : {})
       })
     } else if (contact && contact.subscribed) {
       // Unsubscribed or blocked here, still subscribed in Loops (for example a
