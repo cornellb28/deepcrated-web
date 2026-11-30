@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import Link from 'next/link'
+import { FooterNewsletter } from '@/components/FooterNewsletter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { BRAND, siteUrl } from '@/lib/site'
 import './globals.css'
@@ -44,6 +45,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 function SiteFooter() {
   return (
     <footer className="border-t border-line-soft">
+      <div className="mx-auto max-w-5xl px-6 pt-10">
+        <FooterNewsletter />
+      </div>
       <div className="mx-auto flex max-w-5xl flex-col gap-2 px-6 py-8 text-[12px] text-faint sm:flex-row sm:items-center sm:justify-between">
         <span>© {new Date().getFullYear()} {BRAND}</span>
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">

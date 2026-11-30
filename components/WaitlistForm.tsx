@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckYourEmail, ConsentCheckbox, UNAVAILABLE } from '@/components/ConsentCheckbox'
+import { CheckYourEmail, ConsentCheckbox, PrivacyLine, UNAVAILABLE } from '@/components/ConsentCheckbox'
 import { Button } from '@/components/ui'
 import { CURRENT_CONSENT } from '@/lib/newsletter/config'
-import { DJ_TYPES } from '@/lib/waitlist'
+import { DJ_SOFTWARE, DJ_TYPES } from '@/lib/waitlist'
 
 type State = 'idle' | 'loading' | 'success' | 'error'
 
@@ -82,16 +82,16 @@ export function WaitlistForm() {
 
       <div>
         <label htmlFor="wl-software" className="mb-1.5 block text-[13px] font-medium text-ink-2">
-          DJ software you use <span className="text-faint">(optional)</span>
+          What do you DJ with? <span className="text-faint">(optional)</span>
         </label>
-        <input
-          id="wl-software"
-          name="djSoftware"
-          type="text"
-          maxLength={100}
-          placeholder="Serato, Rekordbox, Traktor…"
-          className={FIELD}
-        />
+        <select id="wl-software" name="djSoftware" defaultValue="" className={FIELD}>
+          <option value="">Prefer not to say</option>
+          {DJ_SOFTWARE.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
       </div>
 
       <ConsentCheckbox interest="cloud_waitlist" id="wl-consent" />
@@ -111,6 +111,8 @@ export function WaitlistForm() {
           {message}
         </p>
       )}
+
+      <PrivacyLine />
     </form>
   )
 }
