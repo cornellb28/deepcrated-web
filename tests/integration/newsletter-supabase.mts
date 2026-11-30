@@ -532,6 +532,8 @@ await t('daily job: legacy rows reach Loops with interests=cloud_waitlist; a Loo
     assert.equal((await sub(em(name)))!.loops_sync_needed, false, name)
   }
   assert.equal(fake.resubscribeAttempts(em('legacy-a')).length, 0, 'already subscribed: no subscribed field sent')
+  assert.equal(fake.contacts.get(em('legacy-a'))!.djSoftware, 'Serato', 'dj_software column reaches Loops')
+  assert.equal(fake.contacts.get(em('legacy-b'))!.djSoftware, undefined, 'no software: property not sent')
   const c = (await sub(em('legacy-c')))!
   assert.equal(c.status, 'unsubscribed')
   assert.equal(c.unsubscribe_reason, 'reconcile')
