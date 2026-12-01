@@ -48,15 +48,15 @@ export interface Section {
 }
 
 export const SUMMARY: string[] = [
-  'The DeepCrated desktop app is local-first. Your music files and library stay on your computer unless you choose to use cloud sync or mobile.',
-  'Signing in is optional. You only need an account for cloud sync and the mobile app.',
+  'The DeepCrated desktop app is local-first. Your music files and library stay on your own devices unless you choose to use cloud features.',
+  'Signing in is optional. You only need an account for the mobile app and cloud features.',
   showAiFeaturesSection
     ? 'Three kinds of settings in the desktop app can send data off your device, and all are your choice: "Identify tracks online", "Contribute anonymous stats" and AI features. All are off by default.'
     : 'Two kinds of settings in the desktop app can send data off your device, and both are your choice: "Identify tracks online" and "Contribute anonymous stats". Both are off by default.',
   ...ai(
     'AI features are optional and off by default. They run in the cloud, not on your device. If you turn one on, the data it needs, which can include track details, crates, listening and set history and audio files, is sent to our AI provider to process your request. We do not use your data to train AI models.'
   ),
-  'If you subscribe to a cloud plan, we store your library details and, if you use cloud audio storage, copies of your audio files, so you can sync and listen on mobile.',
+  'If you subscribe to a cloud plan, we store your library details and, if you use cloud audio storage, copies of your audio files, so you can sync from anywhere and listen on mobile.',
   'We do not sell your personal information and we do not share it for cross-context advertising.'
 ]
 
@@ -87,7 +87,7 @@ export const SECTIONS: Section[] = [
         type: 'p',
         // TODO(legal): restore a description of app update checks once the
         // desktop updater is configured (its publish URL is still a placeholder).
-        text: '2.3 The desktop app. Your music files, library database, tags, crates and settings live on your computer. We do not receive them unless you use cloud sync.'
+        text: '2.3 The desktop app. Your music files, library database, tags, crates and settings live on your computer. We do not receive them unless you use cloud features. Local wifi sync does not send them to us.'
       },
       {
         type: 'p',
@@ -97,9 +97,15 @@ export const SECTIONS: Section[] = [
         type: 'p',
         text: '2.5 Optional: Contribute anonymous stats. If you turn this on (Settings > Privacy), the app sends anonymous usage events to our database. Only a fixed list of events can be sent: session start (with a library-size range), crate created, track added to a crate, track tagged, and track played. Each event carries an anonymous install ID, a timestamp rounded to the hour, the app version, and, on track events, an identifier for the track derived from the recording (such as a standard recording code or an audio fingerprint ID). It never includes file names, file paths, folder names, anything you type, or your account. Tracks and crates you mark private are never included. Turning the setting off stops collection, clears what is queued on your device and discards the install ID. It is off by default. Retention: up to 60 days.'
       },
+      // TODO(legal): local wifi sync and cloud sync are not finished. Re-check
+      // both 2.6 paragraphs against the released apps before launch.
       {
         type: 'p',
-        text: '2.6 Cloud sync and mobile (paid plans). We store your library\'s track details (title, artist, tags, BPM, key, notes and similar metadata), crates, and artwork thumbnails. On any paid plan, if you use cloud audio storage, we also store copies of your audio files and smaller listening versions for the mobile app, in Backblaze B2 storage.'
+        text: '2.6 Mobile app and local wifi sync (free). You need a free account to use the mobile app. Local wifi sync moves your library\'s track details, tags and crates, and the edits you make, directly between your phone and your computer over your own network. This data does not pass through our servers, and no paid plan is needed. File paths and audio files are not sent this way. To pair, you scan a code with your phone\'s camera or type it in. Each device stores an identifier for the other and the details needed to connect, and your computer makes itself discoverable on your local network.'
+      },
+      {
+        type: 'p',
+        text: 'Cloud sync and cloud audio storage (paid plans). We store your library\'s track details (title, artist, tags, BPM, key, notes and similar metadata) and crates. If you use cloud audio storage, we also store copies of your audio files and smaller listening versions for the mobile app, in Backblaze B2 storage.'
       },
       {
         type: 'p',
@@ -244,7 +250,7 @@ export const SECTIONS: Section[] = [
             'AI feature requests: not kept by us once the request is complete, apart from results you save. Our AI provider may keep them briefly for security and abuse monitoring, for up to 30 days.'
           ),
           'Server logs: kept for [CONFIRM: server log retention].',
-          'Newsletter and waitlist sign-ups you never confirm: deleted once 30 days have passed since your last sign-up request. The cleanup runs daily. If your address is already confirmed or unsubscribed, we keep its record and any answers you gave.',
+          'Newsletter and waitlist sign-ups you never confirm: deleted once 30 days have passed since your last sign-up request. The cleanup runs daily. If your address is already confirmed or unsubscribed, we keep its record.',
           'Abuse-limit records (keyed hashes of IP and email addresses): deleted once 30 days old by the daily cleanup, so kept for up to 31 days.',
           'If you unsubscribe, or email to you bounces or is reported as spam: we keep your email address, consent history, any DJ details you gave and the unsubscribe or block record.',
           'Original waitlist records from before confirmation emails: kept, with no automatic deletion.',

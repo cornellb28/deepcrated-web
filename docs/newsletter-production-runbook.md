@@ -59,19 +59,20 @@ None are in the newsletter pages or the docs. In `lib/privacy-policy.tsx`:
 |---|---|
 | 37 | `TODO(legal)`: Terms of Service still need to be written |
 | 88 | `TODO(legal)`: restore the app update-check description once the desktop updater is configured |
-| 112 | `TODO(legal)`: newsletter and waitlist wording, owner-approved but the policy is still unreviewed; update `POLICY_CONFIG.lastUpdated` if it ships on a later date |
-| 119 | `TODO(legal)`: AI features section is a draft of a planned design (hidden) |
-| 128 | Hidden: `[CONFIRM: AI provider name]`, `[CONFIRM: verify against the provider's current API terms]`, `[CONFIRM: provider retention period]` |
-| 137 | `TODO(legal)`: cloud sync identifiers section is a draft of a planned design |
-| 189 | `[CONFIRM: Supabase storage region]` |
-| 196 | Hidden: `[CONFIRM: AI provider name]` |
-| 231 | `TODO(legal)`: draft retention periods (14 / 60 / 60 days); the cloud retention pipeline isn't built |
-| 242 | `[CONFIRM: backup retention]` |
-| 246 | `[CONFIRM: server log retention]` |
-| 276 | `[CONFIRM: ...]` regions for Supabase, Vercel, Backblaze B2, Loops and Stripe |
-| 277 | Hidden: `[CONFIRM: AI provider region]` |
-| 278 | `[CONFIRM: transfer statement, once the regions above are confirmed]` |
-| 289 | `[CONFIRM: TODO(legal): add jurisdiction-specific sections (California, Texas, EU/UK) after legal review]` |
+| 100 | `TODO(legal)`: re-check both 2.6 paragraphs (local wifi sync, cloud sync) against the released apps |
+| 118 | `TODO(legal)`: newsletter and waitlist wording, owner-approved but the policy is still unreviewed; update `POLICY_CONFIG.lastUpdated` if it ships on a later date |
+| 125 | `TODO(legal)`: AI features section is a draft of a planned design (hidden) |
+| 134 | Hidden: `[CONFIRM: AI provider name]`, `[CONFIRM: verify against the provider's current API terms]`, `[CONFIRM: provider retention period]` |
+| 143 | `TODO(legal)`: cloud sync identifiers section is a draft of a planned design |
+| 195 | `[CONFIRM: Supabase storage region]` |
+| 202 | Hidden: `[CONFIRM: AI provider name]` |
+| 237 | `TODO(legal)`: draft retention periods (14 / 60 / 60 days); the cloud retention pipeline isn't built |
+| 248 | `[CONFIRM: backup retention]` |
+| 252 | `[CONFIRM: server log retention]` |
+| 282 | `[CONFIRM: ...]` regions for Supabase, Vercel, Backblaze B2, Loops and Stripe |
+| 283 | Hidden: `[CONFIRM: AI provider region]` |
+| 284 | `[CONFIRM: transfer statement, once the regions above are confirmed]` |
+| 295 | `[CONFIRM: TODO(legal): add jurisdiction-specific sections (California, Texas, EU/UK) after legal review]` |
 
 "Hidden" rows are left off the page while `showAiFeaturesSection` is `false`.
 
