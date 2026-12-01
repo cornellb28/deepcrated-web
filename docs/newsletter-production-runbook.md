@@ -57,20 +57,27 @@ None are in the newsletter pages or the docs. In `lib/privacy-policy.tsx`:
 
 | Line | Placeholder |
 |---|---|
-| 20 | `TODO(legal)`: Terms of Service still need to be written |
-| 67 | `TODO(legal)`: restore the app update-check description once the desktop updater is configured |
-| 91 | `TODO(legal)`: draft newsletter and double opt-in wording for owner review; bump `POLICY_CONFIG.lastUpdated` when it ships |
-| 97 | `TODO(legal)`: AI features section is a draft of a planned design |
-| 105 | `[CONFIRM: AI provider name]`, `[CONFIRM: verify against the provider's current API terms]`, `[CONFIRM: provider retention period]` |
-| 113 | `TODO(legal)`: cloud sync identifiers section is a draft of a planned design |
-| 167 | `[CONFIRM: AI provider name]` |
-| 199 | `TODO(legal)`: draft retention periods (14 / 60 / 60 days); the cloud retention pipeline isn't built |
-| 210 | `[CONFIRM: backup retention]` |
-| 239 | `[CONFIRM: regions for Vercel, Backblaze B2 and the AI provider]` |
-| 249 | `[CONFIRM: owner approves timeline]`, `[CONFIRM: add jurisdiction-specific sections after legal review]` |
-| 259 | `[CONFIRM: owner picks age threshold]` |
+| 37 | `TODO(legal)`: Terms of Service still need to be written |
+| 88 | `TODO(legal)`: restore the app update-check description once the desktop updater is configured |
+| 112 | `TODO(legal)`: newsletter and waitlist wording, owner-approved but the policy is still unreviewed; update `POLICY_CONFIG.lastUpdated` if it ships on a later date |
+| 119 | `TODO(legal)`: AI features section is a draft of a planned design (hidden) |
+| 128 | Hidden: `[CONFIRM: AI provider name]`, `[CONFIRM: verify against the provider's current API terms]`, `[CONFIRM: provider retention period]` |
+| 137 | `TODO(legal)`: cloud sync identifiers section is a draft of a planned design |
+| 189 | `[CONFIRM: Supabase storage region]` |
+| 196 | Hidden: `[CONFIRM: AI provider name]` |
+| 231 | `TODO(legal)`: draft retention periods (14 / 60 / 60 days); the cloud retention pipeline isn't built |
+| 242 | `[CONFIRM: backup retention]` |
+| 246 | `[CONFIRM: server log retention]` |
+| 276 | `[CONFIRM: ...]` regions for Supabase, Vercel, Backblaze B2, Loops and Stripe |
+| 277 | Hidden: `[CONFIRM: AI provider region]` |
+| 278 | `[CONFIRM: transfer statement, once the regions above are confirmed]` |
+| 289 | `[CONFIRM: TODO(legal): add jurisdiction-specific sections (California, Texas, EU/UK) after legal review]` |
 
-Also `app/waitlist/page.tsx:29`: `TODO(legal)`: add a Terms of Service link once that page exists.
+"Hidden" rows are left off the page while `showAiFeaturesSection` is `false`.
+
+Before the policy ships: check that `privacy@deepcrated.com` receives mail.
+
+Also `app/waitlist/page.tsx:29` and `components/LoginForm.tsx:171`: `TODO(legal)`: add a Terms of Service link once that page exists.
 
 ### Production test with your own address
 
