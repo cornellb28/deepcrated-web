@@ -218,7 +218,9 @@ export async function syncSubscriber(deps: Deps, row: SyncRow): Promise<SyncOutc
         return 'unsubscribed_in_loops'
       }
       const subscribe = !contact || !contact.subscribed
-      const djSoftware = softwareForLoops(row.djSoftware)
+      // Only a confirmed waitlist member's answer goes to Loops. An
+      // unconfirmed signup can leave an answer on any address's row.
+      const djSoftware = row.interests.includes('cloud_waitlist') ? softwareForLoops(row.djSoftware) : null
       await loops.updateContact({
         email: row.email,
         ...(subscribe ? { subscribed: true } : {}),

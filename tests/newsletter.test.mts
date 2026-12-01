@@ -727,6 +727,27 @@ test('sync: djSoftware reaches Loops as a listed option; legacy free text become
   assert.equal(ctx.fake.contacts.get('b@example.com')?.djSoftware, 'Other')
 })
 
+test('sync: djSoftware is not sent without a confirmed waitlist interest', async () => {
+  const ctx = setup()
+  await syncSubscriber(ctx.deps, { ...legacyRow('n@example.com', 'Serato'), interests: ['newsletter'] })
+  const c = ctx.fake.contacts.get('n@example.com')
+  assert.equal(c?.interests, 'newsletter')
+  assert.equal(c?.djSoftware, undefined)
+})
+
+test('an unconfirmed waitlist answer on a newsletter address never reaches Loops', async () => {
+  const ctx = setup()
+  await subscribe(ctx, 'n@example.com')
+  const newsletterToken = lastToken(ctx, 'n@example.com')
+  await processSubscribe(ctx.deps, parseSubscribe(body('n@example.com', 'cloud_waitlist', { djSoftware: 'Serato' })), freshIp())
+  assert.equal(ctx.mem.sub('n@example.com')?.djSoftware, 'Serato')
+  assert.equal((await confirmSubscription(ctx.deps, newsletterToken)).status, 'confirmed')
+  assert.equal(ctx.fake.contacts.get('n@example.com')?.djSoftware, undefined)
+  // Confirming the waitlist too sends it.
+  assert.equal((await confirmSubscription(ctx.deps, lastToken(ctx, 'n@example.com'))).status, 'confirmed')
+  assert.equal(ctx.fake.contacts.get('n@example.com')?.djSoftware, 'Serato')
+})
+
 test('legacy sync: a contact unsubscribed in Loops is recorded as unsubscribed, never resubscribed', async () => {
   const ctx = setup()
   ctx.fake.contacts.set('gone@example.com', { subscribed: false, mailingLists: {} })
