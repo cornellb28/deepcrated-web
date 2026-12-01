@@ -740,7 +740,7 @@ test('an unconfirmed waitlist answer on a newsletter address never reaches Loops
   await subscribe(ctx, 'n@example.com')
   const newsletterToken = lastToken(ctx, 'n@example.com')
   await processSubscribe(ctx.deps, parseSubscribe(body('n@example.com', 'cloud_waitlist', { djSoftware: 'Serato' })), freshIp())
-  assert.equal(ctx.mem.sub('n@example.com')?.djSoftware, 'Serato')
+  assert.equal(ctx.mem.sub('n@example.com')?.djSoftware, null, 'not stored on the subscriber before its own link is confirmed')
   assert.equal((await confirmSubscription(ctx.deps, newsletterToken)).status, 'confirmed')
   assert.equal(ctx.fake.contacts.get('n@example.com')?.djSoftware, undefined)
   // Confirming the waitlist too sends it.

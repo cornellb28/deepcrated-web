@@ -23,7 +23,7 @@
 // Run: npm run test:newsletter:integration
 //
 // Steps: reset to the migration BEFORE the newsletter one, seed
-// public.waitlist, push the newsletter migration (so the legacy copy runs on
+// public.waitlist, push the newsletter migration and any after it (so the legacy copy runs on
 // real rows), then exercise the store and handlers.
 
 import assert from 'node:assert/strict'
@@ -204,8 +204,9 @@ const WAITLIST = [
   if (error) throw new Error(`seed failed: ${error.code}`)
 }
 
-console.log('pushing the newsletter migration...')
-copyFileSync(join(MIGRATIONS, NEWSLETTER_MIGRATION), join(work, 'supabase/migrations', NEWSLETTER_MIGRATION))
+const after = all.filter((f) => f >= NEWSLETTER_MIGRATION)
+console.log(`pushing ${after.join(', ')}...`)
+for (const f of after) copyFileSync(join(MIGRATIONS, f), join(work, 'supabase/migrations', f))
 cli(['db', 'push'])
 await waitFor('public.email_subscribers', () => admin.from('email_subscribers').select('id', { head: true }))
 await waitFor('newsletter_confirm()', () => admin.rpc('newsletter_confirm', { p_token_hash: '0'.repeat(64) }))
@@ -238,10 +239,15 @@ const deps: Deps & { webhookSecret: string; schedule(t: () => Promise<unknown>):
 
 let ipN = 0
 const freshIp = () => `198.51.100.${++ipN % 250}-${RUN}-${ipN}`
-const subscribe = (email: string, interest: 'newsletter' | 'cloud_waitlist' = 'newsletter', ip = freshIp()) =>
+const subscribe = (
+  email: string,
+  interest: 'newsletter' | 'cloud_waitlist' = 'newsletter',
+  ip = freshIp(),
+  answers: { djType?: string; djSoftware?: string } = {}
+) =>
   processSubscribe(
     deps,
-    parseSubscribe({ email, interest, consent: true, consentVersion: CURRENT_CONSENT[interest].version, source: 'newsletter' }),
+    parseSubscribe({ email, interest, consent: true, consentVersion: CURRENT_CONSENT[interest].version, source: 'newsletter', ...answers }),
     ip
   )
 const lastToken = (email: string) => {
@@ -454,6 +460,100 @@ await t('after unsubscribing: only a fresh confirmed opt-in resubscribes', async
   const s = (await sub(A))!
   assert.equal(s.status, 'active')
   assert.equal(s.pending_resubscribe, false)
+})
+
+// ── Waitlist answers count only once confirmed ────────────────────────────
+
+const tokenAnswers = async (email: string) => {
+  const ids = (await consents(email)).map((c) => c.id as string)
+  return ((await admin.from('email_confirmation_tokens').select('dj_type, dj_software').in('consent_id', ids)).data ?? [])
+    .filter((r) => r.dj_type !== null || r.dj_software !== null)
+}
+const answersOf = async (email: string) => {
+  const s = (await sub(email))!
+  return [s.dj_type, s.dj_software]
+}
+const joinWaitlist = (email: string, djType: string | undefined, djSoftware: string | undefined) =>
+  subscribe(email, 'cloud_waitlist', freshIp(), { djType, djSoftware })
+
+await t('answers: kept on the link until confirmed, then copied, sent to Loops and cleared from the link', async () => {
+  const W = em('answers')
+  assert.equal(await joinWaitlist(W, 'working', 'Serato'), 'sent')
+  assert.deepEqual(await answersOf(W), [null, null], 'not on the subscriber yet')
+  assert.deepEqual(await tokenAnswers(W), [{ dj_type: 'working', dj_software: 'Serato' }])
+  assert.equal((await confirmSubscription(deps, lastToken(W))).status, 'confirmed')
+  assert.deepEqual(await answersOf(W), ['working', 'Serato'])
+  assert.deepEqual(await tokenAnswers(W), [])
+  assert.equal(fake.contacts.get(W)!.djSoftware, 'Serato')
+})
+
+await t('answers: signing up again cannot change a confirmed waitlist member', async () => {
+  const W = em('answers')
+  assert.equal(await joinWaitlist(W, 'collector', 'Traktor'), 'already_confirmed')
+  assert.deepEqual(await answersOf(W), ['working', 'Serato'])
+  assert.deepEqual(await tokenAnswers(W), [])
+})
+
+await t('answers: an unconfirmed waitlist signup cannot put answers on a newsletter subscriber', async () => {
+  const W = em('answers-news')
+  await subscribe(W)
+  assert.equal((await confirmSubscription(deps, lastToken(W))).status, 'confirmed')
+  assert.equal(await joinWaitlist(W, 'veteran', 'Traktor'), 'sent')
+  assert.deepEqual(await answersOf(W), [null, null])
+  assert.equal(fake.contacts.get(W)!.djSoftware, undefined)
+})
+
+await t('answers: an unconfirmed signup cannot change answers of an unsubscribed or legacy member', async () => {
+  const W = em('answers')
+  await webhook('contact.unsubscribed', W)
+  fake.contacts.get(W)!.subscribed = false
+  assert.equal(await joinWaitlist(W, 'collector', 'Traktor'), 'sent')
+  assert.deepEqual(await answersOf(W), ['working', 'Serato'])
+  assert.equal(await joinWaitlist(em('legacy-a'), 'collector', 'Traktor'), 'already_confirmed')
+  assert.deepEqual(await answersOf(em('legacy-a')), ['working', 'Serato'])
+})
+
+await t('answers: each link carries its own; a revoked link changes nothing; every copy is cleared', async () => {
+  const W = em('answers-two')
+  await joinWaitlist(W, 'bedroom', 'Rekordbox')
+  const first = lastToken(W)
+  await joinWaitlist(W, 'professional', 'Traktor')
+  assert.equal((await confirmSubscription(deps, first)).status, 'expired')
+  assert.deepEqual(await answersOf(W), [null, null])
+  assert.equal((await confirmSubscription(deps, lastToken(W))).status, 'confirmed')
+  assert.deepEqual(await answersOf(W), ['professional', 'Traktor'])
+  assert.deepEqual(await tokenAnswers(W), [])
+})
+
+await t('answers: a rate-limited resubmission does not change the answers on the live link', async () => {
+  const W = em('answers-limited')
+  for (let i = 0; i < LIMITS.confirmationsPerEmail; i++) assert.equal(await joinWaitlist(W, 'working', 'Serato'), 'sent')
+  assert.equal(await joinWaitlist(W, 'collector', 'Traktor'), 'email_limited')
+  assert.equal((await confirmSubscription(deps, lastToken(W))).status, 'confirmed')
+  assert.deepEqual(await answersOf(W), ['working', 'Serato'])
+})
+
+await t('answers: a blank answer on re-joining keeps the stored one', async () => {
+  const W = em('answers-two')
+  await webhook('contact.unsubscribed', W)
+  fake.contacts.get(W)!.subscribed = false
+  assert.equal(await joinWaitlist(W, undefined, 'Serato'), 'sent')
+  assert.equal((await confirmSubscription(deps, lastToken(W))).status, 'confirmed')
+  assert.deepEqual(await answersOf(W), ['professional', 'Serato'])
+})
+
+await t('answers: the newsletter link ignores answers; functions stay service-role only', async () => {
+  const token = sha256Hex('direct-' + RUN)
+  const args = {
+    p_email: em('answers-direct'), p_email_hash: sha256Hex('e-' + RUN), p_interest: 'newsletter', p_consent_text: 't', p_consent_version: 'v',
+    p_source: 'newsletter', p_dj_type: 'working', p_dj_software: 'Serato', p_token_hash: token,
+    p_token_expires_at: new Date(Date.now() + DAY).toISOString(), p_email_limit: 3, p_email_window_seconds: 86400,
+    p_global_cap: 1000, p_global_window_seconds: 2592000
+  }
+  assert.ok((await anon.rpc('newsletter_request', args)).error, 'anon denied')
+  assert.ok((await anon.rpc('newsletter_confirm', { p_token_hash: token })).error, 'anon denied')
+  assert.equal((await admin.rpc('newsletter_request', args)).error, null)
+  assert.deepEqual(await tokenAnswers(em('answers-direct')), [])
 })
 
 const B = em('bounce')

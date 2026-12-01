@@ -1,10 +1,10 @@
 # Runbook: newsletter migration in production
 
-Applies `supabase/migrations/20261122000000_email_subscribers.sql` to the production Supabase project, then ships the newsletter code. Run the steps in order. Stop at any step whose check fails.
+Applies `supabase/migrations/20261122000000_email_subscribers.sql` and `20261201000000_newsletter_pending_answers.sql` to the production Supabase project, then ships the newsletter code. Run the steps in order. Stop at any step whose check fails.
 
 **Don't merge the newsletter PR until step 6.** Merging to `main` deploys to Production automatically, and the new code calls database functions that exist only once the migration has run. Deploying first would break the waitlist and newsletter signups until step 4.
 
-Run steps 1 to 5 from a checkout of `feature/newsletter`, after the migrations PR (`chore/restore-entitlements-migrations`) is merged and `main` has been merged into this branch, so the checkout has both `20261121000000` and `20261122000000`:
+Run steps 1 to 5 from a checkout of `feature/newsletter`, after the migrations PR (`chore/restore-entitlements-migrations`) is merged and `main` has been merged into this branch, so the checkout has `20261121000000`, `20261122000000` and `20261201000000` (the last comes with `feature/newsletter-form-polish`, so merge that in first too):
 
 ```sh
 git fetch origin
@@ -111,16 +111,16 @@ supabase db dump --linked --role-only -f "$BK/roles.sql"
 
 Check that the three files exist and that `data.sql` contains `COPY public.waitlist` or `INSERT INTO public.waitlist`. These dumps cover your own schemas but not `auth.users`. Also check that Supabase's own backups are on, under Database > Backups.
 
-## 2. Confirm that only the newsletter migration is pending
+## 2. Confirm that only the newsletter migrations are pending
 
 ```sh
 supabase migration list --linked
 ```
 
-The **Local** and **Remote** columns must match on every row, except one: `20261122000000`, which appears under Local only.
+The **Local** and **Remote** columns must match on every row, except two: `20261122000000` and `20261201000000`, which appear under Local only.
 
 - **Any version appears under Remote only:** stop. Don't run `migration repair` to hide it, and don't push. Production has a migration this repo doesn't, so find out where it came from before going on.
-- **Any version other than `20261122000000` appears under Local only:** stop, and find out why it is pending before going on. The exception is `20261121000000_reconcile_production.sql`, if this is the first push since `chore/restore-entitlements-migrations` was merged: it is safe to apply in the same push, and `db push` then lists two migrations below.
+- **Any version other than those two appears under Local only:** stop, and find out why it is pending before going on. The exception is `20261121000000_reconcile_production.sql`, if this is the first push since `chore/restore-entitlements-migrations` was merged: it is safe to apply in the same push, and `db push` then lists three migrations below.
 
 Then preview what `db push` would do:
 
@@ -128,7 +128,7 @@ Then preview what `db push` would do:
 supabase db push --linked --dry-run
 ```
 
-It must list `20261122000000_email_subscribers.sql`, and nothing else except `20261121000000_reconcile_production.sql` if it is still pending.
+It must list `20261122000000_email_subscribers.sql` and `20261201000000_newsletter_pending_answers.sql`, and nothing else except `20261121000000_reconcile_production.sql` if it is still pending.
 
 ## 3. Record the waitlist count
 
@@ -138,7 +138,7 @@ select count(*) as waitlist_rows from public.waitlist;
 
 Write the number down. Step 5 checks against it.
 
-## 4. Apply the migration
+## 4. Apply the migrations
 
 ```sh
 supabase db push --linked
@@ -147,14 +147,14 @@ supabase db push --linked
 **If the CLI login or connection fails,** use the SQL editor instead:
 
 1. Open the Supabase dashboard > SQL Editor.
-2. Paste the whole file `supabase/migrations/20261122000000_email_subscribers.sql` and run it once.
-3. Record it as applied, so the CLI doesn't try to run it again:
+2. Paste the whole file `supabase/migrations/20261122000000_email_subscribers.sql` and run it once. Then do the same with `20261201000000_newsletter_pending_answers.sql`.
+3. Record both as applied, so the CLI doesn't try to run them again:
 
    ```sh
-   supabase migration repair --status applied 20261122000000 --linked
+   supabase migration repair --status applied 20261122000000 20261201000000 --linked
    ```
 
-If the SQL editor reports an error, the migration has been rolled back and nothing was applied. Don't run `migration repair`. Fix the cause and run the file again.
+If the SQL editor reports an error, that file has been rolled back and none of it was applied. Don't run `migration repair`. Fix the cause and run the file again.
 
 ## 5. Verify
 
@@ -240,7 +240,7 @@ Then confirm the last call created nothing. Expect `0`:
 select count(*) from public.email_subscribers where email = 'anon-check@example.com';
 ```
 
-**The migration is recorded.** `supabase migration list --linked` shows `20261122000000` under both Local and Remote.
+**The migrations are recorded.** `supabase migration list --linked` shows `20261122000000` and `20261201000000` under both Local and Remote.
 
 ## 6. Merge, deploy, then catch up
 
@@ -310,6 +310,8 @@ Then run the first query of step 5 again. All three numbers must match.
 
 ## Rolling back
 
-The migration only adds tables and functions. It changes nothing that exists, apart from a comment on `public.waitlist`. To undo it, run the `drop` statements in the migration's header, in order, then `supabase migration repair --status reverted 20261122000000 --linked`.
+To undo only `20261201000000`, follow the rollback note in its header.
+
+Together the two migrations only add tables, columns and functions. They change nothing that exists, apart from a comment on `public.waitlist`. To undo both, run the `drop` statements in `20261122000000`'s header, in order (they also remove what `20261201000000` added), then `supabase migration repair --status reverted 20261122000000 20261201000000 --linked`.
 
 Rolling back deletes every consent record collected since the migration. Take a fresh data dump (step 1) first. Before you roll back the database, roll back the code: the newsletter endpoints call the functions the rollback drops.

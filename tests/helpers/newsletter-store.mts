@@ -34,6 +34,7 @@ interface Token {
   expiresAt: number
   usedAt: number | null
   revokedAt: number | null
+  djSoftware: string | null
 }
 
 export function createNewsletterStore(clock: { now: Date }) {
@@ -81,7 +82,6 @@ export function createNewsletterStore(clock: { now: Date }) {
         subs.push(s)
       }
       if (s.status === 'blocked') return { result: 'blocked' }
-      s.djSoftware = a.djSoftware ?? s.djSoftware
       let c = consents.find((x) => x.subId === s!.id && x.interest === a.interest)
       if (c && c.status === 'confirmed' && s.status === 'active') return { result: 'already_confirmed' }
       if (!c) {
@@ -98,7 +98,7 @@ export function createNewsletterStore(clock: { now: Date }) {
       if (mine >= a.emailLimit) return { result: 'email_limited', sends30d: global }
 
       for (const k of tokens) if (k.consentId === c.id && k.usedAt === null && k.revokedAt === null) k.revokedAt = t
-      const tok: Token = { id: id(), consentId: c.id, hash: a.tokenHash, expiresAt: a.tokenExpiresAt.getTime(), usedAt: null, revokedAt: null }
+      const tok: Token = { id: id(), consentId: c.id, hash: a.tokenHash, expiresAt: a.tokenExpiresAt.getTime(), usedAt: null, revokedAt: null, djSoftware: a.interest === 'cloud_waitlist' ? a.djSoftware : null }
       tokens.push(tok)
       guard.push({ kind: 'confirmation_sent', email: a.emailHash, at: t })
       return { result: 'send', tokenId: tok.id, sends30d: global + 1 }
@@ -122,6 +122,8 @@ export function createNewsletterStore(clock: { now: Date }) {
       }
       tok.usedAt = t
       c.status = 'confirmed'
+      s.djSoftware = tok.djSoftware ?? s.djSoftware
+      for (const k of tokens) if (k.consentId === c.id) k.djSoftware = null
       s.pendingResubscribe = s.pendingResubscribe || s.status === 'unsubscribed'
       s.status = 'active'
       s.syncNeeded = true

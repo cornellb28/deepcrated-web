@@ -3,7 +3,7 @@
 DeepCrated's email signups use double opt-in. Supabase is the source of truth for subscribers and consent. Loops sends the email and mirrors what Supabase has decided.
 
 Code: `lib/newsletter/*`, `app/api/newsletter/*`, `app/api/waitlist/route.ts`, `app/newsletter/*`.
-Schema: `supabase/migrations/20261122000000_email_subscribers.sql`.
+Schema: `supabase/migrations/20261122000000_email_subscribers.sql` and `20261201000000_newsletter_pending_answers.sql` (waitlist answers stay on the confirmation link until it is confirmed).
 Tests: `node --test tests/newsletter.test.mts`.
 
 ## How it works
@@ -130,7 +130,7 @@ Set these variables in your shell, not in `.env.local`:
 What the script does:
 1. Resets the database to the migration before the newsletter one.
 2. Seeds five `waitlist` rows.
-3. Pushes the newsletter migration, so the legacy copy runs on real rows.
+3. Pushes the newsletter migration and any after it, so the legacy copy runs on real rows.
 4. Checks:
    - the legacy counts;
    - that the anon key is denied;
@@ -138,6 +138,7 @@ What the script does:
    - expired and revoked links;
    - the IP and per-address limits;
    - unsubscribe, resubscribe and blocking, through signed webhooks;
+   - that waitlist answers count only once their own link is confirmed;
    - the store queries;
    - the daily job;
    - the 30-day cleanup.
