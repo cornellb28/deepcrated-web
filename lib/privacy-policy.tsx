@@ -10,11 +10,28 @@
 // Do NOT set policyReviewed = true until the owner has reviewed this policy.
 
 export const POLICY_CONFIG = {
-  lastUpdated: '2026-10-17',
+  lastUpdated: '2026-12-01',
   companyName: 'Benson Global Holdings LLC',
-  contactEmail: 'email@deepcrated.com',
+  contactEmail: 'privacy@deepcrated.com',
   mailingAddress: '14864 Fishtrap Rd Aubrey, TX 76227',
   policyReviewed: false
+}
+
+// No AI feature is built and the AI provider is still a blank, so the live
+// policy must not describe one. While this is false, every AI passage below is left
+// out of the page (summary, 2.10, how we use information, who we share with,
+// your choices, retention, where data is stored). The wording is kept for
+// later, with its blanks still open. Before setting this to true, fill every
+// [CONFIRM: ...] in the AI passages and re-check them against the real
+// implementation and the provider's current terms. Note that the AI retention
+// bullet says "up to 30 days" while 2.10 leaves the provider's period blank.
+// Not gated, by owner decision (2026-12-01): the standalone promise "We do not
+// use your data to train AI models" in How we use information.
+export const showAiFeaturesSection: boolean = false
+
+// Spread into a list (or joined into a sentence) to gate AI passages.
+function ai<T>(...items: T[]): T[] {
+  return showAiFeaturesSection ? items : []
 }
 
 // TODO(legal): Terms of Service still need to be written. Nothing in this
@@ -33,8 +50,12 @@ export interface Section {
 export const SUMMARY: string[] = [
   'The DeepCrated desktop app is local-first. Your music files and library stay on your computer unless you choose to use cloud sync or mobile.',
   'Signing in is optional. You only need an account for cloud sync and the mobile app.',
-  'Three kinds of settings in the desktop app can send data off your device, and all are your choice: "Identify tracks online", "Contribute anonymous stats" and AI features. All are off by default.',
-  'AI features are optional and off by default. They run in the cloud, not on your device. If you turn one on, the data it needs, which can include track details, crates, listening and set history and audio files, is sent to our AI provider to process your request. We do not use your data to train AI models.',
+  showAiFeaturesSection
+    ? 'Three kinds of settings in the desktop app can send data off your device, and all are your choice: "Identify tracks online", "Contribute anonymous stats" and AI features. All are off by default.'
+    : 'Two kinds of settings in the desktop app can send data off your device, and both are your choice: "Identify tracks online" and "Contribute anonymous stats". Both are off by default.',
+  ...ai(
+    'AI features are optional and off by default. They run in the cloud, not on your device. If you turn one on, the data it needs, which can include track details, crates, listening and set history and audio files, is sent to our AI provider to process your request. We do not use your data to train AI models.'
+  ),
   'If you subscribe to a cloud plan, we store your library details and, if you use cloud audio storage, copies of your audio files, so you can sync and listen on mobile.',
   'We do not sell your personal information and we do not share it for cross-context advertising.'
 ]
@@ -74,7 +95,7 @@ export const SECTIONS: Section[] = [
       },
       {
         type: 'p',
-        text: '2.5 Optional: Contribute anonymous stats. If you turn this on (Settings > Privacy), the app sends anonymous usage events to our database. Only a fixed list of events can be sent: session start (with a library-size range), crate created, track added to a crate, track tagged, and track played. Each event carries an anonymous install ID, a timestamp rounded to the hour, the app version, and, on track events, an identifier for the track derived from the recording (such as a standard recording code or an audio fingerprint ID). It never includes file names, file paths, folder names, anything you type, or your account. Tracks and crates you mark private are never included. Turning the setting off stops collection, clears what is queued on your device and discards the install ID. It is off by default. Retention: 60 Days'
+        text: '2.5 Optional: Contribute anonymous stats. If you turn this on (Settings > Privacy), the app sends anonymous usage events to our database. Only a fixed list of events can be sent: session start (with a library-size range), crate created, track added to a crate, track tagged, and track played. Each event carries an anonymous install ID, a timestamp rounded to the hour, the app version, and, on track events, an identifier for the track derived from the recording (such as a standard recording code or an audio fingerprint ID). It never includes file names, file paths, folder names, anything you type, or your account. Tracks and crates you mark private are never included. Turning the setting off stops collection, clears what is queued on your device and discards the install ID. It is off by default. Retention: up to 60 days.'
       },
       {
         type: 'p',
@@ -86,24 +107,27 @@ export const SECTIONS: Section[] = [
       },
       {
         type: 'p',
-        text: '**2.8 Website.** When you visit deepcrated.com, our hosting provider and servers may log your IP address, browser type, device information and pages requested, for security, site operation and troubleshooting. We use Vercel Web Analytics to understand website traffic, visitor behavior and usage patterns, such as page views and referral sources. It does not use cookies. Instead, it identifies visitors with an anonymized hash generated from the request, which resets automatically every 24 hours, so visitors are not tracked across different days or across other websites. We use Vercel Speed Insights to measure real-user performance data (such as page-loading speed and responsiveness) from real-world device sessions on our website. If you sign in to the website, we set cookies that keep you signed in. We do not use advertising cookies.'
+        text: '2.8 Website. When you visit deepcrated.com, our hosting provider and servers may log your IP address, browser type, device information and pages requested, for security, site operation and troubleshooting. We use Vercel Web Analytics to understand website traffic, visitor behavior and usage patterns, such as page views and referral sources. It does not use cookies. Instead, it identifies visitors with an anonymized hash generated from the request, which resets automatically every 24 hours, so visitors are not tracked across different days or across other websites. We use Vercel Speed Insights to measure real-user performance data (such as page-loading speed and responsiveness) from real-world device sessions on our website. If you sign in to the website, we set cookies that keep you signed in. We do not use advertising cookies.'
       },
-      // TODO(legal): DRAFT wording for the newsletter and the double opt-in
-      // waitlist, for owner review. Bump POLICY_CONFIG.lastUpdated when it ships.
+      // TODO(legal): wording for the newsletter and the double opt-in waitlist,
+      // approved by the owner 2026-12-01 as part of this still unreviewed
+      // policy. Update POLICY_CONFIG.lastUpdated if it ships on a later date.
       {
         type: 'p',
-        text: '2.9 Newsletter and cloud waitlist. If you sign up for our newsletter or the cloud waitlist, we collect your email address and, for the waitlist, what kind of DJ you are and the DJ software you use if you choose to give them. You are not subscribed until you click the confirmation link we email you. We record the wording you agreed to, its version, when you agreed and when you confirmed or unsubscribed. To limit abuse, we store keyed hashes of your IP address and email address (not the addresses themselves) for up to 31 days. Your email address, the lists and interests you joined and where you signed up are sent to Loops, our email provider, so we can send you the emails you asked for. The DJ type and software stay in our own database. If you unsubscribe, or if email to you bounces or is reported as spam, we keep a record of that so we do not email you again.'
+        text: '2.9 Newsletter and cloud waitlist. If you sign up for our newsletter or the cloud waitlist, we collect your email address and which form you used. For the waitlist, we also collect what kind of DJ you are and what you DJ with, if you choose to say. You must tick a consent box. You are not subscribed until you open the link we email you and confirm; the link expires after 24 hours. Waitlist members who joined before we used confirmation emails were carried over without one. We record the wording you agreed to, its version, and when you signed up, confirmed or unsubscribed. To limit abuse, we store keyed hashes of your IP address and email address for up to 31 days, and our servers hold IP addresses in memory while applying limits. Loops, our email provider, receives your email address to send the confirmation. After you confirm, it also receives the lists and interests you joined, where you signed up and, if you gave it, your DJ software. Your DJ type stays in our own database. If you unsubscribe, or email to you bounces or is reported as spam, we keep a record so we do not email you again.'
       },
       // TODO(legal): DRAFT wording for owner review. AI features are planned
       // but not built yet, so this section describes the intended design.
       // Re-check every statement (data sent, no-training, retention, provider)
       // against the real implementation and the provider's current terms
       // before this section is published. Remove this section if no AI
-      // feature ships at launch.
-      {
-        type: 'p',
-        text: '2.10 Optional: AI features. AI features are off by default and you turn each one on separately. Unlike the rest of the desktop app, they are processed in the cloud, which means the data a feature needs leaves your computer when you use it. Depending on the feature, that data can include track details (title, artist, tags, BPM, key, notes), your crates, your listening and set history, and audio files. We tell you in the app, before you turn a feature on, what it will send. We send only what the feature needs to answer your request. The data goes to our AI provider ([CONFIRM: AI provider name]), which processes it on our behalf. We do not use your data to train AI models, and our agreement with the provider does not allow it to train on your data. [CONFIRM: verify against the provider\'s current API terms] We do not keep your audio files, track details or history after a request is complete, other than results you choose to save to your library. The provider may keep requests for a short period for security and abuse monitoring. [CONFIRM: provider retention period] Turning a feature off stops any further data being sent. Results you saved stay in your library until you delete them.'
-      }
+      // feature ships at launch. Hidden while showAiFeaturesSection is false.
+      ...ai<Block>(
+        {
+          type: 'p',
+          text: '2.10 Optional: AI features. AI features are off by default and you turn each one on separately. Unlike the rest of the desktop app, they are processed in the cloud, which means the data a feature needs leaves your computer when you use it. Depending on the feature, that data can include track details (title, artist, tags, BPM, key, notes), your crates, your listening and set history, and audio files. We tell you in the app, before you turn a feature on, what it will send. We send only what the feature needs to answer your request. The data goes to our AI provider ([CONFIRM: AI provider name]), which processes it on our behalf. We do not use your data to train AI models, and our agreement with the provider does not allow it to train on your data. [CONFIRM: verify against the provider\'s current API terms] We do not keep your audio files, track details or history after a request is complete, other than results you choose to save to your library. The provider may keep requests for a short period for security and abuse monitoring. [CONFIRM: provider retention period] Turning a feature off stops any further data being sent. Results you saved stay in your library until you delete them.'
+        }
+      )
     ]
   },
   {
@@ -143,7 +167,11 @@ export const SECTIONS: Section[] = [
     blocks: [
       {
         type: 'p',
-        text: 'To provide the app, accounts, sync and mobile; to process payments and manage subscriptions; to keep the service secure and prevent abuse; to send service messages (receipts, payment problems, plan changes, deletion warnings); to send the newsletter, waitlist updates and launch news if you signed up and confirmed, which you can leave at any time; to fix bugs and improve features; and to meet legal obligations. If you turn on an AI feature, we also use the data it needs to process your request with that feature. AI features are optional and off by default, and we use your data only to provide the feature you asked for. We do not use your music files for advertising, and we do not use your data to train AI models.'
+        text: [
+          'To provide the app, accounts, sync and mobile; to process payments and manage subscriptions; to keep the service secure and prevent abuse; to send service messages (receipts, payment problems, plan changes, deletion warnings); to send the newsletter, waitlist updates and launch news if you signed up and confirmed, which you can leave at any time; to fix bugs and improve features; and to meet legal obligations.',
+          ...ai('If you turn on an AI feature, we also use the data it needs to process your request with that feature. AI features are optional and off by default, and we use your data only to provide the feature you asked for.'),
+          'We do not use your music files for advertising. We do not use your data to train AI models.'
+        ].join(' ')
       }
     ]
   },
@@ -158,13 +186,15 @@ export const SECTIONS: Section[] = [
       {
         type: 'ul',
         items: [
-          'Supabase: accounts, authentication and database. Hosted in the United States (AWS us-east-1).',
+          'Supabase: accounts, authentication and database. Hosted in [CONFIRM: Supabase storage region].',
           'Stripe: payments and subscriptions.',
           'Backblaze: storage of cloud library files (B2).',
           'Vercel: website hosting, Web Analytics and Speed Insights.',
-          'Loops: newsletter, waitlist and confirmation emails. It receives your email address, the lists and interests you joined and where you signed up.',
+          'Loops: newsletter, waitlist and confirmation emails. It receives your email address and, after you confirm, the lists and interests you joined, where you signed up and, if you gave it, your DJ software.',
           'Google: only if you choose Sign in with Google.',
-          '[CONFIRM: AI provider name]: only if you turn on an AI feature. It processes the data that feature needs, on our behalf and under our instructions, and may not use it to train models.',
+          ...ai(
+            '[CONFIRM: AI provider name]: only if you turn on an AI feature. It processes the data that feature needs, on our behalf and under our instructions, and may not use it to train models.'
+          ),
           'AcoustID and MusicBrainz: only if you turn on "Identify tracks online".'
         ]
       },
@@ -183,7 +213,9 @@ export const SECTIONS: Section[] = [
         items: [
           'Use the desktop app without an account.',
           'Turn "Identify tracks online" and "Contribute anonymous stats" on or off at any time in Settings > Privacy.',
-          'Turn each AI feature on or off at any time. They are all off until you choose otherwise, and nothing is sent to our AI provider while a feature is off.',
+          ...ai(
+            'Turn each AI feature on or off at any time. They are all off until you choose otherwise, and nothing is sent to our AI provider while a feature is off.'
+          ),
           'Sign out at any time, which removes the saved session from your device.',
           'Remove tracks from the cloud. They are permanently deleted from our storage 14 days after you delete them.',
           'Cancel your subscription at any time from your account.',
@@ -208,11 +240,14 @@ export const SECTIONS: Section[] = [
           'After you cancel: your files stay in the cloud, read-only, for 60 days, then are permanently deleted.',
           'Deleted accounts: removed after 60 days. You can ask us to delete your account and data immediately.',
           'Information you delete in the app or ask us to delete: removed from active systems promptly, and from backups within [CONFIRM: backup retention].',
-          'AI feature requests: not kept by us once the request is complete, apart from results you save. Our AI provider may keep them briefly for security and abuse monitoring, for up to 30 days.',
-          'Server logs: kept for up to 30 days.',
-          'Newsletter and waitlist sign-ups you never confirm: deleted once 30 days have passed since your last sign-up request. The cleanup runs daily.',
+          ...ai(
+            'AI feature requests: not kept by us once the request is complete, apart from results you save. Our AI provider may keep them briefly for security and abuse monitoring, for up to 30 days.'
+          ),
+          'Server logs: kept for [CONFIRM: server log retention].',
+          'Newsletter and waitlist sign-ups you never confirm: deleted once 30 days have passed since your last sign-up request. The cleanup runs daily. If your address is already confirmed or unsubscribed, we keep its record and any answers you gave.',
           'Abuse-limit records (keyed hashes of IP and email addresses): deleted once 30 days old by the daily cleanup, so kept for up to 31 days.',
-          'If you unsubscribe from our emails: we keep your email address and the unsubscribe record so we do not email you again.',
+          'If you unsubscribe, or email to you bounces or is reported as spam: we keep your email address, consent history, any DJ details you gave and the unsubscribe or block record.',
+          'Original waitlist records from before confirmation emails: kept, with no automatic deletion.',
           'Anonymous stats: kept for up to 60 days.'
         ]
       }
@@ -232,11 +267,16 @@ export const SECTIONS: Section[] = [
     id: 'where-data-is-stored',
     title: 'Where data is stored',
     blocks: [
-      // Loops region: United States, per loops.so/subprocessors (checked
-      // 2026-11-22). Re-check when Loops changes its sub-processor list.
+      // Regions are deliberately blank until the owner confirms each one with
+      // the provider. Earlier drafts named AWS us-east-1 (Supabase) and the
+      // United States (Loops, per loops.so/subprocessors on 2026-11-22).
       {
         type: 'p',
-        text: 'Our database and authentication provider (Supabase) stores data in the United States (AWS us-east-1). Our email provider (Loops) processes data in the United States; its sub-processors are listed at [loops.so/subprocessors](https://loops.so/subprocessors). [CONFIRM: regions for Vercel, Backblaze B2 and the AI provider] If you use DeepCrated from outside the US, your information will be transferred to and processed in the US.'
+        text: [
+          'Where our service providers store or process data: Supabase (database and authentication): [CONFIRM: Supabase storage region]. Vercel (website hosting): [CONFIRM: Vercel region]. Backblaze B2 (cloud library files): [CONFIRM: Backblaze B2 region]. Loops (email): [CONFIRM: Loops region]; its sub-processors are listed at [loops.so/subprocessors](https://loops.so/subprocessors). Stripe (payments): [CONFIRM: Stripe region].',
+          ...ai('AI provider: [CONFIRM: AI provider region].'),
+          'If you use DeepCrated from outside the US, your information will be transferred to and processed in the US. [CONFIRM: transfer statement, once the regions above are confirmed]'
+        ].join(' ')
       }
     ]
   },
@@ -246,7 +286,7 @@ export const SECTIONS: Section[] = [
     blocks: [
       {
         type: 'p',
-        text: 'You can ask us to give you a copy of your personal information, correct it, delete it, or stop using it for a purpose you object to. We offer these choices to everyone, wherever you live. Email {contactEmail}. We will respond within 45 days [CONFIRM: owner approves timeline]. We may need to verify your identity first. If you are unhappy with our answer you can appeal by replying to us, and you may also contact your state attorney general or local data protection authority. [CONFIRM: add jurisdiction-specific sections after legal review]'
+        text: 'You can ask us to give you a copy of your personal information, correct it, delete it, or stop using it for a purpose you object to. We offer these choices to everyone, wherever you live. Email {contactEmail}. We will respond within 45 days. We may need to verify your identity first. If you are unhappy with our answer you can appeal by replying to us, and you may also contact your state attorney general or local data protection authority. [CONFIRM: TODO(legal): add jurisdiction-specific sections (California, Texas, EU/UK) after legal review]'
       }
     ]
   },
@@ -256,7 +296,7 @@ export const SECTIONS: Section[] = [
     blocks: [
       {
         type: 'p',
-        text: 'DeepCrated is not for children under 13, and we do not knowingly collect their personal information. If you believe a child has given us information, contact us and we will delete it. [CONFIRM: owner picks age threshold]'
+        text: 'DeepCrated is not for children under 13, and we do not knowingly collect their personal information. If you believe a child has given us information, contact us and we will delete it.'
       }
     ]
   },
