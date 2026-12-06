@@ -23,7 +23,7 @@ export default async function DownloadPage() {
         <Eyebrow>Download</Eyebrow>
         <h1 className="text-display font-extrabold text-ink">Get {BRAND}.</h1>
         <p className="mx-auto mt-6 max-w-md text-[16px] leading-relaxed text-muted">
-          Free, no account needed. Sign in only if you want Cloud &amp; Mobile later.
+          Free, no account needed. Sign in only if you want Cloud later.
         </p>
       </div>
 

@@ -126,37 +126,6 @@ export const LIST_PRICE_USD: Record<Exclude<Plan, 'free'>, { month: number; year
 // break it, so the mobile app must not sell subscriptions.
 //
 // TODO(addon): 250 GB extra storage block, proposed $15/mo. Not built.
-export const PAID_TIERS: Tier[] = [
-  {
-    key: 'sync',
-    name: 'Sync',
-    tagline: 'Your library and tags on every machine and your phone.',
-    features: [
-      ...DESKTOP_FEATURES,
-      'Cloud sync of library metadata and tags',
-      'Mobile app access + 10 GB cloud audio storage'
-    ],
-    fallbackPrice: '$10 / mo',
-    fallbackAnnual: '$100 / yr'
-  },
-  {
-    key: 'library',
-    name: 'Library',
-    tagline: 'Your whole library in the cloud, ready to play on mobile.',
-    features: ['Everything in Sync', 'Mobile app access + 250 GB cloud audio storage'],
-    fallbackPrice: '$19 / mo',
-    fallbackAnnual: '$190 / yr',
-    highlight: true
-  },
-  {
-    key: 'touring',
-    name: 'Touring',
-    tagline: 'A bigger cloud library for the DJ who carries everything.',
-    features: ['Everything in Sync', 'Mobile app access + 1 TB cloud audio storage'],
-    fallbackPrice: '$55 / mo',
-    fallbackAnnual: '$550 / yr'
-  }
-]
 
 // Cloud library caps in GB, enforced SERVER-SIDE from the plan id. Never trust
 // a client-supplied cap. Unknown or free plans get 0.
@@ -166,6 +135,47 @@ export const STORAGE_CAP_GB: Record<Plan, number> = {
   library: 250,
   touring: 1000
 }
+
+// "Room for about N tracks": the cap divided by a typical 8 MB track, rounded
+// down. Decimal units, the same as STORAGE_CAP_GB (1 GB = 1000 MB).
+const TYPICAL_TRACK_MB = 8
+
+export function roomForTracks(capGb: number): string {
+  return `Room for about ${Math.floor((capGb * 1000) / TYPICAL_TRACK_MB).toLocaleString('en-US')} tracks`
+}
+
+export const PAID_TIERS: Tier[] = [
+  {
+    key: 'sync',
+    name: 'Sync',
+    tagline: 'Your library and tags on every machine and your phone.',
+    features: [
+      ...DESKTOP_FEATURES,
+      'Cloud sync of library metadata and tags',
+      'Mobile app access + 10 GB cloud audio storage',
+      roomForTracks(STORAGE_CAP_GB.sync)
+    ],
+    fallbackPrice: '$10 / mo',
+    fallbackAnnual: '$100 / yr'
+  },
+  {
+    key: 'library',
+    name: 'Library',
+    tagline: 'Ready to play on mobile.',
+    features: ['Everything in Sync', 'Mobile app access + 250 GB cloud audio storage', roomForTracks(STORAGE_CAP_GB.library)],
+    fallbackPrice: '$19 / mo',
+    fallbackAnnual: '$190 / yr',
+    highlight: true
+  },
+  {
+    key: 'touring',
+    name: 'Touring',
+    tagline: 'A bigger cloud library for the DJ who carries everything.',
+    features: ['Everything in Sync', 'Mobile app access + 1 TB cloud audio storage', roomForTracks(STORAGE_CAP_GB.touring)],
+    fallbackPrice: '$55 / mo',
+    fallbackAnnual: '$550 / yr'
+  }
+]
 
 export function storageCapGb(plan: string): number {
   return STORAGE_CAP_GB[plan as Plan] ?? 0

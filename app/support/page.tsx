@@ -12,7 +12,7 @@ const FAQ = [
   },
   {
     q: `Do I need an account to use ${BRAND}?`,
-    a: 'No. The desktop app works fully signed out. You only need an account for Cloud & Mobile once it launches.'
+    a: 'No. The desktop app works fully signed out. You only need an account for Cloud once it launches.'
   },
   {
     q: 'How do I sign in on the desktop app?',

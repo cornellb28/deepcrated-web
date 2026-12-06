@@ -228,7 +228,7 @@ export const SECTIONS: Section[] = [
     blocks: [
       {
         type: 'p',
-        text: 'Our database and authentication provider (Supabase) stores data in the United States (AWS us-east-1). [CONFIRM: regions for Vercel, Backblaze B2, Loops and the AI provider] If you use DeepCrated from outside the US, your information will be transferred to and processed in the US.'
+        text: 'Our database and authentication provider (Supabase) stores data in the United States (AWS us-east-1). Loops (email delivery and newsletter management): receives your email address, mailing-list membership and sign-up source, and processes them in the United States. If you use DeepCrated from outside the US, your information will be transferred to and processed in the US.'
       }
     ]
   },

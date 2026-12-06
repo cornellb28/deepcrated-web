@@ -35,7 +35,9 @@ export function MacDownload({ release }: { release: MacRelease | null }) {
 
   return (
     <div className="mt-6 flex flex-col items-center gap-4">
-      <ButtonLink href={release.url} variant="pillLg">
+      {/* Goes through /welcome, which starts the download and offers the
+          optional account step. Never requires an account. */}
+      <ButtonLink href="/welcome?download=mac" variant="pillLg">
         Download for macOS
       </ButtonLink>
       <p className="text-[13px] font-medium text-ink-2">Apple Silicon (M1 or later) only</p>
