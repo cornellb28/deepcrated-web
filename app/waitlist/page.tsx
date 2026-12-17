@@ -18,8 +18,7 @@ export default function WaitlistPage() {
           Your music library shouldn’t be trapped behind your computer.
         </h1>
         <p className="mx-auto mt-6 max-w-md text-[16px] leading-relaxed text-muted">
-          Cloud sync and mobile for DJs, coming soon. This is a waitlist — nothing is available yet. Your
-          collection stays your own: your files stay where they are, and nothing is streamed.
+          Your library on your phone, coming soon. This is a waitlist — nothing is available yet.
         </p>
       </div>
 
@@ -28,7 +27,11 @@ export default function WaitlistPage() {
       </div>
 
       <p className="mt-8 text-center text-[13px] text-muted">
-        Unsubscribe any time. See our{' '}
+        Want an account too?{' '}
+        <Link href="/login?mode=signup" className="text-ink underline underline-offset-2">
+          Sign up free
+        </Link>
+        . Unsubscribe any time. See our{' '}
         <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
           Privacy Policy
         </Link>

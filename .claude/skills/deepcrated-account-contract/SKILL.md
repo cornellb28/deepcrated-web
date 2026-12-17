@@ -3,7 +3,7 @@ name: "deepcrated-account-contract"
 description: "Shared account and entitlement contract between the DeepCrated desktop app, mobile app and website. Use whenever work touches plans, subscriptions, entitlements, Supabase accounts, Stripe-to-account mapping, or billing across repos."
 ---
 
-# DeepCrated account contract (v4.2, 2026-10-14)
+# DeepCrated account contract (v4.3, 2026-11-05)
 
 Identical copy in `deepcrated-v3`, `deepcrate-web` and `deepcrated-mobile`. If you change this file, say so explicitly so the other copies are updated in the same sitting, and bump the version/date above. Spell the product "DeepCrated" in all user-facing copy.
 
@@ -11,11 +11,12 @@ The sync schema (tables, merge rules, tombstones) lives in `sync-contract.md` in
 
 ## Decided
 - **Supabase** (auth + Postgres) is the account system, one project shared by desktop, mobile and website. Login: email/password and Google OAuth. `deepcrate-web` owns all migrations.
-- **Sign-in is optional.** The desktop app is fully usable signed out; an account is only needed for cloud sync and mobile. Never gate local features behind sign-in.
+- **Sign-in is optional.** The desktop app is fully usable signed out; an account is only needed for the mobile app and cloud features. Never gate local features behind sign-in.
 - **No general intermediary API.** Desktop and mobile talk to Supabase directly; RLS scopes reads to the user's own rows.
 - The only server-side pieces in `deepcrate-web` are the **Stripe webhook** (writes entitlements with the service role key), the **app sign-in handoff endpoints** (create and redeem, below), and the **four cloud-storage endpoints** (upload-url, complete, download-url, delete) that issue signed Backblaze B2 links and keep per-user usage. Do not grow any of them into a general-purpose API.
 - Checkout and login return to each app through its custom URL scheme (below).
-- The desktop app is **free and ungated**. Paid = cloud sync, mobile and cloud audio storage, in three tiers (below), each sold monthly or annually.
+- The desktop app is **free and ungated**. The **mobile app and local wifi sync** between phone and desktop are **free** too (signed-in account). Paid = sync from anywhere (cloud sync) and cloud audio storage, in three tiers (below), each sold monthly or annually. "Free on wifi, pay for anywhere."
+- **Locks:** a plan locks only cloud surfaces (cloud sync, cloud audio upload, download and listening), checked at the point of use. Never gate the mobile app, local wifi sync or any local feature on plan. Local wifi sync is phone-to-desktop on the user's own network with no server involved; its wire protocol is `docs/local-sync-protocol.md` (in `deepcrated-mobile` and `deepcrated-v3`).
 
 ## Deep-link schemes (FINAL)
 | App | Scheme | Callback |
@@ -30,8 +31,8 @@ The sync schema (tables, merge rules, tombstones) lives in `sync-contract.md` in
 ## Plans (FINAL)
 | Plan id | Name | Monthly | Annual | Includes |
 |---|---|---|---|---|
-| free | Free | $0 | $0 | Signed-in account, desktop only: no cloud sync, no mobile, no cloud audio |
-| sync | Sync | $10 | $100 | Cloud sync of library data (metadata, tags, crates), mobile app (browse, tag, listen to stored audio), 10 GB cloud audio |
+| free | Free | $0 | $0 | Signed-in account, desktop app, mobile app (browse, tag, edit crates) with local wifi sync to the desktop. No cloud sync, no cloud audio |
+| sync | Sync | $10 | $100 | Free + sync from anywhere (cloud sync of library data: metadata, tags, crates), mobile listening to stored audio, 10 GB cloud audio |
 | library | Library | $19 | $190 | Sync + 250 GB cloud audio, mobile listening |
 | touring | Touring | $55 | $550 | Sync + 1 TB cloud audio, mobile listening |
 
@@ -40,7 +41,7 @@ The sync schema (tables, merge rules, tombstones) lives in `sync-contract.md` in
 - Stripe: one Product per paid plan, two Prices each (monthly and annual), six Price IDs in total, read from env vars `STRIPE_PRICE_SYNC`, `STRIPE_PRICE_LIBRARY`, `STRIPE_PRICE_TOURING` (monthly) and `STRIPE_PRICE_SYNC_ANNUAL`, `STRIPE_PRICE_LIBRARY_ANNUAL`, `STRIPE_PRICE_TOURING_ANNUAL` (annual). Test-mode and live-mode IDs differ, so keep them per environment. Never invent IDs. The webhook maps every one of the six price ids to a plan id; an unknown price id is logged and ignored, never granted. Checkout takes a server-validated interval (month or year). The customer portal must list both prices of each product.
 - **Cloud storage:** audio lives in a private Backblaze B2 bucket through its S3-compatible API. B2 keys exist only as `deepcrate-web` server env vars (`B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET`, `B2_ENDPOINT`, `B2_REGION`) and never ship in the desktop or mobile apps. Apps get short-lived (15 minute) presigned PUT/GET links from the storage endpoints. Object key is `u/{user_id}/{sha256}`, with the user id taken from the verified session only; dedupe within one user's own files, never across users. Use separate dev and prod buckets and application keys (prod values on Production only; dev values on Preview and local). Never use the B2 master key.
 - Mobile proxy files are counted at about 10% of library size in margin math.
-- **Margin guardrail:** every tier must keep gross margin above 75% at worst case (subscriber fills the cap), counting B2 storage ($6.95/TB-month), Stripe fees (2.9% + $0.30 assumed) and about $0.50/user database/support. Indicative worst-case margins on B2: Sync 88.3% monthly / 89.9% annual, Library 82.8% / 81.7%, Touring 81.7% / 79.3%. Re-check this math before changing any price, cap or inclusion.
+- **Margin guardrail:** every tier must keep gross margin above 75% at worst case (subscriber fills the cap), counting B2 storage ($6.95/TB-month), Stripe fees (2.9% + $0.30 assumed) and about $0.50/user database/support. Indicative worst-case margins on B2: Sync 88.3% monthly / 89.9% annual, Library 82.8% / 81.7%, Touring 81.7% / 79.3%. Re-check this math before changing any price, cap or inclusion. Free carries no storage or sync server cost (local sync never touches the server); re-check before adding anything server-side to Free.
 - Subscriptions are sold on the website through Stripe only. The mobile app is sign-in only and sells nothing in-app (store fees would break the margin). Verify current App Store rules before adding any purchase UI or upgrade link in mobile.
 - Offline trust window for cached entitlements: 30 days (`OFFLINE_TRUST_MS`). A cache only drives UI state; the server enforces real access.
 - `past_due` keeps access with a payment banner; Stripe's retry schedule should cancel unpaid subscriptions after about 14 days, and the webhook then sets `canceled`.

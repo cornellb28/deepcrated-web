@@ -47,7 +47,7 @@ export default async function BillingPage() {
             </div>
           ) : (
             <span className="text-muted">
-              Nothing to manage yet. See <Link href="/cloud-mobile" className="underline underline-offset-2 hover:text-ink">Cloud &amp; Mobile</Link>.
+              Nothing to manage yet. See <Link href="/cloud" className="underline underline-offset-2 hover:text-ink">Cloud</Link>.
             </span>
           )}
         </SettingsRow>

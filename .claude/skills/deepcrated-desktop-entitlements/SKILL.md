@@ -9,7 +9,7 @@ Read `deepcrated-account-contract` (v4.2) first. The apps only **read** entitlem
 
 - Plan ids are `free | sync | library | touring`. Use the constants from the contract; never invent plans, prices or caps.
 - Read the signed-in user's own row from Supabase (RLS scopes it). The plan shown in the app comes **only from that row**, which the Stripe webhook writes. A deep link, URL param, or "success" page never updates the plan.
-- Storage caps (free=0, sync=10 GB, library=250 GB, touring=1000 GB) are enforced **server-side only**. The client may display them, never decide them. Sync and above get the mobile app and mobile listening; free is desktop-only.
+- Storage caps (free=0, sync=10 GB, library=250 GB, touring=1000 GB) are enforced **server-side only**. The client may display them, never decide them. Free includes the mobile app and local wifi sync; Sync and above add sync from anywhere (cloud sync) and mobile listening to cloud audio.
 - Refresh on sign-in, after a deep-link return, and whenever the **app window regains focus**. Focus refresh is the fallback if the deep link fails after checkout.
 - Settings has an **"I've signed in / paid, refresh"** button that re-reads the row on demand.
 - Show a brief "confirming your purchase..." state after returning from checkout; the webhook can lag a few seconds, so re-check a few times before telling the user it failed.

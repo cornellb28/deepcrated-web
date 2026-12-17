@@ -110,7 +110,17 @@ export function customerIdOf(
 // amount the checkout does not charge. Returns an empty map when Stripe is
 // not configured yet, and the page falls back to Tier.fallbackPrice — which
 // is what lets /pricing render during Phase 1.
-export type TierPricing = Record<string, Partial<Record<Interval, string>>>
+// `label` is the formatted amount ("$19 / mo"); `unitAmount` (minor units, as
+// Stripe returns it) and `interval` are there so a page can do arithmetic,
+// such as annual savings, on the real numbers instead of on copy.
+export interface TierPrice {
+  label: string
+  unitAmount: number
+  currency: string
+  interval: Interval
+}
+
+export type TierPricing = Record<string, Partial<Record<Interval, TierPrice>>>
 
 export async function getTierPricing(): Promise<TierPricing> {
   if (!isStripeConfigured()) return {}
@@ -132,7 +142,15 @@ export async function getTierPricing(): Promise<TierPricing> {
             minimumFractionDigits: price.unit_amount % 100 === 0 ? 0 : 2
           })
           const unit = interval === 'month' ? 'mo' : 'yr'
-          out[tier] = { ...out[tier], [interval]: `${amount} / ${unit}` }
+          out[tier] = {
+            ...out[tier],
+            [interval]: {
+              label: `${amount} / ${unit}`,
+              unitAmount: price.unit_amount,
+              currency: price.currency,
+              interval
+            }
+          }
         } catch {
           // A price id that does not resolve is a config problem, not a reason
           // to 500 the pricing page. The fallback copy renders instead.

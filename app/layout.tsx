@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     template: `%s · ${BRAND}`
   },
   description:
-    'Tag, crate and clean up your DJ library on the desktop for free. Add cloud sync and mobile to carry it between machines.',
+    'Organize your DJ library and your crates for Serato. Fix tags, BPM and key, and broken file paths. Free desktop app for macOS.',
   manifest: '/site.webmanifest'
 }
 

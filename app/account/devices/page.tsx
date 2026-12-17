@@ -14,7 +14,7 @@ export default async function DevicesPage() {
       <SettingsSection>
         <SettingsRow
           label="Connected devices"
-          description="Coming with Cloud & Mobile. Nothing is stored about your devices today."
+          description="Coming with Cloud. Nothing is stored about your devices today."
         />
       </SettingsSection>
     </SettingsPage>

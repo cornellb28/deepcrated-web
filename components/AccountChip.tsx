@@ -4,7 +4,6 @@
 
 import Link from 'next/link'
 import { AccountMenu } from '@/components/AccountMenu'
-import { ButtonLink } from '@/components/ui'
 import { getUser } from '@/lib/auth'
 import { readEntitlement } from '@/lib/entitlements'
 import { planLabel } from '@/lib/plans'
@@ -16,17 +15,13 @@ export async function AccountChip() {
 
   if (!user) {
     return (
-      <div className="flex items-center gap-3">
-        <Link
-          href="/login"
-          className="rounded-full px-2 py-1 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
-        >
-          Log in
-        </Link>
-        <ButtonLink href="/login?mode=signup" variant="pillLight">
-          Sign up
-        </ButtonLink>
-      </div>
+      // Sign up lives in the funnel (waitlist, Pricing, /welcome), not here.
+      <Link
+        href="/login"
+        className="rounded-full px-2 py-1 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
+      >
+        Log in
+      </Link>
     )
   }
 
@@ -46,5 +41,5 @@ export async function AccountChip() {
 
 // Shown while the chip streams in: same footprint, so the nav doesn't jump.
 export function AccountChipSkeleton() {
-  return <div aria-hidden className="h-9 w-24 animate-pulse rounded-full bg-surface" />
+  return <div aria-hidden className="h-9 w-14 animate-pulse rounded-full bg-surface" />
 }
