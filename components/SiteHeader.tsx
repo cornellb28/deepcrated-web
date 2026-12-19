@@ -3,11 +3,12 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { BRAND } from '@/lib/site'
 import { AccountChip, AccountChipSkeleton } from '@/components/AccountChip'
+import { HeaderDownload } from '@/components/HeaderDownload'
 
+// Download is not a nav link: it is the accent pill on the right.
 const LINKS = [
   { href: '/#features', label: 'Features' },
-  { href: '/cloud-mobile', label: 'Cloud & Mobile' },
-  { href: '/download', label: 'Download' }
+  { href: '/cloud', label: 'Cloud' }
 ]
 
 export function SiteHeader() {
@@ -30,9 +31,12 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <Suspense fallback={<AccountChipSkeleton />}>
-            <AccountChip />
-          </Suspense>
+          <div className="flex items-center gap-3">
+            <Suspense fallback={<AccountChipSkeleton />}>
+              <AccountChip />
+            </Suspense>
+            <HeaderDownload />
+          </div>
         </div>
       </header>
 
@@ -40,7 +44,7 @@ export function SiteHeader() {
           Tap (active) and keyboard focus get the accent too, since hover never
           fires on touch. */}
       <nav aria-label="Main" className="border-b border-line-soft px-6 py-3 sm:hidden">
-        <div className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-line text-[13px] font-medium text-muted">
+        <div className="grid grid-cols-2 divide-x divide-line overflow-hidden rounded-xl border border-line text-[13px] font-medium text-muted">
           {LINKS.map((l) => (
             <Link
               key={l.href}

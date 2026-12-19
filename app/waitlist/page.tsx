@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { WaitlistForm } from '@/components/WaitlistForm'
 import { Eyebrow } from '@/components/marketing'
 import { BRAND } from '@/lib/site'
@@ -17,8 +18,7 @@ export default function WaitlistPage() {
           Your music library shouldn’t be trapped behind your computer.
         </h1>
         <p className="mx-auto mt-6 max-w-md text-[16px] leading-relaxed text-muted">
-          Cloud sync and mobile for DJs, coming soon. This is a waitlist — nothing is available yet. Your
-          collection stays your own: your files stay where they are, and nothing is streamed.
+          Your library on your phone, coming soon. This is a waitlist — nothing is available yet.
         </p>
       </div>
 
@@ -26,7 +26,13 @@ export default function WaitlistPage() {
         <WaitlistForm />
       </div>
 
-      {/* TODO(legal): add a Terms of Service link under the form once that page exists. */}
+      <p className="mt-8 text-center text-[13px] text-muted">
+        Want an account too?{' '}
+        <Link href="/login?mode=signup" className="text-ink underline underline-offset-2">
+          Sign up free
+        </Link>
+        .{/* TODO(legal): add a Terms of Service link once that page exists. */}
+      </p>
     </div>
   )
 }

@@ -29,6 +29,16 @@ export const DESKTOP_CHECKOUT_CALLBACK = 'deepcrated://checkout-complete'
 // or mobile) and lives in lib/handoff-client.ts, not here.
 
 // Contact / notify-me address. TODO(waitlist): a real waitlist needs a table
-// (ask before creating one); until then the Cloud & Mobile notify-me button
+// (ask before creating one); until then the Cloud notify-me button
 // is a mailto to this address. Unset => the button renders disabled.
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? null
+
+// Home page demo video. Self-hosted on B2 behind Cloudflare.
+// TODO(video): placeholder URLs. Upload the files, put the real URLs here and
+// set ready: true. While ready is false the demo section renders nothing.
+export const DEMO_VIDEO = {
+  ready: false,
+  loopSrc: 'https://media.example.com/deepcrated/demo-loop.mp4',
+  poster: 'https://media.example.com/deepcrated/demo-poster.jpg',
+  fullDemoHref: 'https://media.example.com/deepcrated/demo-full.mp4'
+}

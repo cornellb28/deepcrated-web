@@ -28,7 +28,7 @@ Read `deepcrated-account-contract` (v4.2) first. Inspect the existing Expo confi
 
 ## Entitlements and gating
 - Plan ids: `free | sync | library | touring`. The plan comes only from the user's entitlement row (RLS scopes it). A deep link or success page never changes it.
-- Free is desktop-only. Sync and above get the mobile app, including listening to audio stored in the cloud (within the plan's cap: sync 10 GB, library 250 GB, touring 1 TB).
+- Free includes the mobile app and local wifi sync with the desktop; never gate either on plan. Sync and above add sync from anywhere (cloud sync) and listening to audio stored in the cloud (within the plan's cap: sync 10 GB, library 250 GB, touring 1 TB). Check the plan only at the point of use of a cloud feature.
 - Cache the last entitlement with a 30-day offline trust window. The cache only drives UI; the server enforces storage caps and cloud access.
 - `past_due` keeps access with a payment banner. `canceled` and `none` behave as free for features; cloud data stays downloadable through the paid period and 60 days after (read-only).
 - Locked features are visible-but-locked, never hidden. Free signed-in users see "Manage your plan on deepcrated.com".

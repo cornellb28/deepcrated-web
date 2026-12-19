@@ -9,43 +9,26 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   )
 }
 
-// One feature, alternating sides on wide screens. `visual` is a decorative
-// panel, hidden from assistive tech.
-export function FeatureRow({
-  eyebrow,
-  title,
-  body,
-  visual,
-  reverse = false
-}: {
-  eyebrow: string
-  title: string
-  body: string
-  visual: ReactNode
-  reverse?: boolean
-}) {
+// One problem -> outcome pair. Text only: real screenshots replace drawn
+// panels, so there is no decorative visual slot.
+export function FeatureRow({ eyebrow, title, body }: { eyebrow: string; title: string; body: string }) {
   return (
-    <div className="grid items-center gap-10 py-14 md:grid-cols-2 md:gap-16 md:py-20">
-      <div className={reverse ? 'md:order-2' : ''}>
+    <div className="grid gap-4 py-12 md:grid-cols-[1fr_1.2fr] md:gap-16 md:py-16">
+      <div>
         <Eyebrow>{eyebrow}</Eyebrow>
         <h3 className="text-headline font-bold text-ink">{title}</h3>
-        <p className="mt-5 max-w-md text-[16px] leading-relaxed text-muted">{body}</p>
       </div>
-      <div
-        aria-hidden
-        className={`rounded-3xl bg-surface p-6 shadow-lift sm:p-8 ${reverse ? 'md:order-1' : ''}`}
-      >
-        {visual}
-      </div>
+      <p className="max-w-lg text-[16px] leading-relaxed text-muted md:pt-9">{body}</p>
     </div>
   )
 }
 
-export function Chip({ children, active = false }: { children: ReactNode; active?: boolean }) {
+// Live / Coming soon. Text, not color alone, carries the meaning.
+export function StatusBadge({ live, children }: { live: boolean; children: ReactNode }) {
   return (
     <span
-      className={`rounded-full px-3 py-1 text-[12px] font-medium ${
-        active ? 'bg-accent text-white' : 'bg-surface-3 text-ink-2'
+      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+        live ? 'bg-ok/15 text-ok' : 'bg-surface-3 text-ink-2'
       }`}
     >
       {children}
