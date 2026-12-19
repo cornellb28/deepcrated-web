@@ -1,7 +1,7 @@
 // Run: node --test tests/*.test.mts
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeDjType, normalizeEmail, normalizeSoftware } from '../lib/waitlist.ts'
+import { normalizeDjType, normalizeEmail, normalizeSoftware, softwareForLoops } from '../lib/waitlist.ts'
 
 test('normalizeEmail lowercases and trims', () => {
   assert.equal(normalizeEmail('  Foo@Example.COM '), 'foo@example.com')
@@ -20,9 +20,19 @@ test('normalizeDjType accepts the listed values only', () => {
   assert.equal(normalizeDjType(undefined), null)
 })
 
-test('normalizeSoftware trims, strips control chars, caps length', () => {
-  assert.equal(normalizeSoftware('  Serato\n'), 'Serato')
+test('normalizeSoftware accepts the listed options only', () => {
+  assert.equal(normalizeSoftware('Serato'), 'Serato')
+  assert.equal(normalizeSoftware(' virtualdj '), 'Virtual DJ')
+  assert.equal(normalizeSoftware('REKORDBOX'), 'Rekordbox')
+  assert.equal(normalizeSoftware('Other'), 'Other')
+  assert.equal(normalizeSoftware('Serato DJ Pro'), null)
   assert.equal(normalizeSoftware(''), null)
   assert.equal(normalizeSoftware(7), null)
-  assert.equal(normalizeSoftware('x'.repeat(500))?.length, 100)
+})
+
+test('softwareForLoops maps legacy free text to a listed option', () => {
+  assert.equal(softwareForLoops('traktor'), 'Traktor')
+  assert.equal(softwareForLoops('Serato DJ Pro'), 'Other')
+  assert.equal(softwareForLoops('  '), null)
+  assert.equal(softwareForLoops(null), null)
 })

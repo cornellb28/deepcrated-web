@@ -31,10 +31,6 @@ export default function WaitlistPage() {
         <Link href="/login?mode=signup" className="text-ink underline underline-offset-2">
           Sign up free
         </Link>
-        . Unsubscribe any time. See our{' '}
-        <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
-          Privacy Policy
-        </Link>
         .{/* TODO(legal): add a Terms of Service link once that page exists. */}
       </p>
     </div>
